@@ -271,6 +271,8 @@ window.VECIHI_LOCALE_TR = {
     "proto_sbus": "SBUS / IBUS",
     "proto_elrs": "CRSF (ELRS / Crossfire)",
     "proto_mavlink": "MAVLink",
+    "sbus_inverted": "SBUS ters (standart)",
+    "sbus_inverted_hint": "FrSky, Futaba, RadioMaster gibi alıcıların çoğu standart (ters) SBUS verir — açık bırakın. Alıcının 'uninverted SBUS' çıkışını veya bir invertör kullanıyorsanız kapatın. Alıcı pin taraması doğru değeri kendisi bulur.",
     "ch_map_label": "KANAL SIRALAMASI (CHANNEL MAP)",
     "ch_map_hint": "Her eksene istediğiniz fiziksel alıcı kanalını atayın",
     "ch_reverse_label": "KANAL TERSLEME (REVERSE)",
@@ -796,6 +798,7 @@ window.VECIHI_LOCALE_TR = {
     "st_off": "KAPALI / YOK",
     "proto": "Protokol: <b>{p}</b>",
     "proto_pending": "Protokol: <b>{new}</b> (kayıtlı: {old}) — Kaydet ile uygulanır",
+    "sbus_inv_suffix": "(ters)",
     "conflict": "Aynı pin birden fazla işe atanmış:"
   },
   "pin_scan": {
@@ -843,7 +846,8 @@ window.VECIHI_LOCALE_TR = {
     "rx_not_found": "Alıcı verisi hiçbir pinde görülmedi (sinyal görülen pinler: {pins}). ELRS alıcıları kumandaya bağlı değilken veri göndermez — kumandayı açıp tekrar deneyin.",
     "rx_try_ping": "TX ile birlikte ara (CRSF)",
     "rx_found": "Alıcı bulundu: {proto}, RX GPIO{rx}",
-    "rx_sbus_inverted": "Sinyal standart (ters) SBUS. Kart şu an yalnızca ters çevrilmemiş SBUS okuyabiliyor: alıcının \"uninverted SBUS\" çıkışını kullanın ya da araya bir invertör koyun.",
+    "rx_sbus_inverted": "Sinyal standart (ters) SBUS — kart bunu \"SBUS ters\" ayarıyla okuyacak.",
+    "rx_sbus_plain": "Sinyal ters çevrilmemiş SBUS — kart bunu \"SBUS ters\" ayarı kapalı olarak okuyacak.",
     "rx_sbus_no_tx": "SBUS tek yönlüdür, TX pini gerekmez.",
     "rx_tx_found": "TX GPIO{tx} — alıcı yanıt verdi",
     "rx_tx_not_found": "TX pini doğrulanamadı ({n} pin denendi). Alıcı, kumandaya bağlı değilken karttan gelen veriyi kabul etmez — kumandayı açıp tekrar deneyin.",

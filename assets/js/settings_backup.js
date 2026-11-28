@@ -165,6 +165,7 @@ function _applyToUI(s) {
     try {
         if (s.transmitter) {
             if (s.transmitter.protocol  !== undefined) transmitterConfig.protocol = s.transmitter.protocol;
+            if (s.transmitter.sbus_inverted !== undefined) transmitterConfig.sbus_inverted = s.transmitter.sbus_inverted;
             if (s.transmitter.channels) Object.assign(transmitterConfig.channels, s.transmitter.channels);
             if (s.transmitter.reverse)  Object.assign(transmitterConfig.reverse  || {}, s.transmitter.reverse);
             if (typeof updateTransmitterUI === 'function') updateTransmitterUI();
@@ -250,6 +251,7 @@ function _flattenConfig(s) {
     if (s.transmitter) {
         const t = s.transmitter;
         push('tx.protocol', t.protocol);
+        if (t.sbus_inverted !== undefined) push('tx.sbus_inverted', (t.sbus_inverted === true || t.sbus_inverted === 'true') ? 1 : 0);
         if (t.channels) {
             push('tx.ch_roll',     t.channels.roll);
             push('tx.ch_pitch',    t.channels.pitch);
