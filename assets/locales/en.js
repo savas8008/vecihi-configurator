@@ -136,7 +136,9 @@ window.VECIHI_LOCALE_EN = {
     "core1": "CORE 1 (LOOP)",
     "core0": "CORE 0 (SYS)",
     "temperature": "TEMPERATURE",
-    "free_ram": "FREE RAM"
+    "free_ram": "FREE RAM",
+    "ctl_rate": "Control",
+    "ctl_overrun": "Overrun"
   },
   "calibration": {
     "page_title": "Calibration",

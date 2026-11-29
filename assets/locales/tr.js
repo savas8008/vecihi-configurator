@@ -136,7 +136,9 @@ window.VECIHI_LOCALE_TR = {
     "core1": "CORE 1 (LOOP)",
     "core0": "CORE 0 (SYS)",
     "temperature": "SICAKLIK",
-    "free_ram": "BOŞ RAM"
+    "free_ram": "BOŞ RAM",
+    "ctl_rate": "Kontrol",
+    "ctl_overrun": "Taşma"
   },
   "calibration": {
     "page_title": "Kalibrasyon",

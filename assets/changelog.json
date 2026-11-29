@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-11-29",
+    "items": [
+      "Kontrol döngüsü hızı artık sabit ve seçilebilir: Parametreler sayfasına LOOP_RATE eklendi (Otomatik / 500 / 1000 / 2000 Hz; otomatik SPI'da 1000, I2C'de 500 Hz). IMU bu hızda örnek üretiyor ve PID yalnızca taze örnekte çalışıyor. Önceden döngü hızı OSD ve diğer işlerin yüküne göre değişiyor, SPI'da turların bir kısmında aynı IMU örneği tekrar işleniyordu; bu D terimine gürültü ekliyor ve tek örneklik sıçrama filtresini zayıflatıyordu. Kart, IMU okuma süresinin yetmediği hızı açılışta kendiliğinden düşürüyor. Sensörler sayfasındaki MCU kartında gerçekleşen kontrol hızı ve kaçırılan örnek (taşma) sayısı görünüyor. Değişiklik yeniden başlatmada uygulanır"
+    ]
+  },
+  {
     "date": "2026-11-28",
     "items": [
       "Parametreler sayfasında kart bir değeri sınırlara kırptığında artık ekranda kartın gerçekten yazdığı değer görünüyor (önceden onay mesajı sayfaya hiç ulaşmıyordu)",

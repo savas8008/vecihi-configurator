@@ -449,8 +449,8 @@ const PARAM_META = {
         tr: "Notch genişliği (merkez frekansın oranı). Genişletmek daha çok titreşim yakalar ama daha çok gecikme ekler.",
         en: "Notch bandwidth as a fraction of center frequency. Wider catches more vibration but adds more delay." },
     MPU_DLPF_MODE: { grp: "filt",
-        tr: "MPU6050 donanım alçak geçiren filtre modu (0–6). Yükseltmek daha çok filtreleme ve daha çok gecikme demektir.",
-        en: "MPU6050 hardware low-pass mode (0–6). Higher means more filtering and more delay." },
+        tr: "MPU6050 donanım alçak geçiren filtre modu (0–6). Yükseltmek daha çok filtreleme ve daha çok gecikme demektir. 0 = en geniş bant (~256 Hz); çip iç hızı 8 kHz olur ve 2000 Hz LOOP_RATE yalnızca bu modda mümkündür. 1–6 arasında iç hız 1 kHz.",
+        en: "MPU6050 hardware low-pass mode (0–6). Higher means more filtering and more delay. 0 = widest band (~256 Hz); the chip runs at 8 kHz internally and a 2000 Hz LOOP_RATE is only possible in this mode. Modes 1–6 run at 1 kHz internally." },
     MPU_GYRO_RANGE: { grp: "filt",
         tr: "Gyro ölçüm aralığı: 0=±250, 1=±500, 2=±1000, 3=±2000 °/s. Düşürmek çözünürlüğü artırır ama hızlı manevrada doyar.",
         en: "Gyro range: 0=±250, 1=±500, 2=±1000, 3=±2000 °/s. Lower gives resolution but saturates in fast maneuvers." },
@@ -469,6 +469,15 @@ const PARAM_META = {
     IMU_STUCK_COUNT: { grp: "filt",
         tr: "Bu kadar tur üst üste aynı ham gyro değeri gelirse sensör 'donmuş' sayılır ve failsafe zinciri tetiklenir. 0 = kapalı.",
         en: "If the same raw gyro value repeats this many cycles the sensor is treated as stuck and the failsafe chain triggers. 0 = disabled." },
+    LOOP_RATE: { grp: "filt",
+        tr: "Kontrol döngüsü hızı (IMU → filtre → tutum → PID). IMU bu hızda örnek üretir ve PID yalnızca taze örnekte çalışır; döngünün geri kalanı (RC, OSD, telemetri) daha hızlı dönse de kontrol hızı sabit kalır. Otomatik: SPI'da 1000, I2C'de 500 Hz. Kart, IMU okuma süresinin yetmediği hızı açılışta kendiliğinden düşürür — uygulanan hız Sensörler sayfasında görünür. 2000 Hz, DLPF modu 0 gerektirir. Değişiklik yeniden başlatmada uygulanır.",
+        en: "Control loop rate (IMU → filters → attitude → PID). The IMU produces samples at this rate and the PID runs only on a fresh sample; the rest of the loop (RC, OSD, telemetry) may spin faster but the control rate stays fixed. Auto: 1000 Hz on SPI, 500 Hz on I2C. The board lowers a rate its IMU read time cannot sustain at boot — the applied rate is shown on the Sensors page. 2000 Hz requires DLPF mode 0. Takes effect after reboot.",
+        opts: [
+            [0,    { tr: "Otomatik", en: "Auto" }],
+            [500,  { tr: "500 Hz",   en: "500 Hz" }],
+            [1000, { tr: "1000 Hz",  en: "1000 Hz" }],
+            [2000, { tr: "2000 Hz",  en: "2000 Hz" }],
+        ] },
 
     // ==================== İRTİFA KESTİRİMİ ====================
     ALT_HAS_BARO: { grp: "alt",

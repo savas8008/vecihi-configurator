@@ -116,6 +116,21 @@ function paramMetaFor(name) {
     return meta[name] || null;
 }
 
+/**
+ * @brief Seçenekli parametrenin seçenekleri: PARAM_META[ad].opts = [[değer, {tr, en}], ...]
+ *        Tanımlıysa değer kutusu yerine açılır liste çizilir (ör. LOOP_RATE).
+ */
+function paramOptionsFor(name) {
+    const m = paramMetaFor(name);
+    return (m && Array.isArray(m.opts) && m.opts.length) ? m.opts : null;
+}
+
+function paramOptionLabel(opts, v, lang) {
+    if (!opts) return '';
+    const o = opts.find(([val]) => val === Math.round(v));
+    return o ? ((o[1] && (o[1][lang] || o[1].tr)) || String(o[0])) : '';
+}
+
 function paramGroupOf(name) {
     const m = paramMetaFor(name);
     return m ? m.grp : 'other';
@@ -211,7 +226,16 @@ function renderParamTable() {
         const grp     = (window.PARAM_GROUPS || {})[grpKey];
         const grpName = grp ? (grp[lang] || grp.tr) : '';
 
-        const valueCell = isBool
+        const opts    = paramOptionsFor(p.n);
+
+        const valueCell = opts
+            ? `<select class="form-control form-control-sm param-input" data-param-input="${p.n}">
+                   ${opts.map(([val, lbl]) => {
+                       const txt = (lbl && (lbl[lang] || lbl.tr)) || String(val);
+                       return `<option value="${val}" ${Math.round(p.v) === val ? 'selected' : ''}>${txt}</option>`;
+                   }).join('')}
+               </select>`
+            : isBool
             ? `<select class="form-control form-control-sm param-input" data-param-input="${p.n}">
                    <option value="1" ${p.v >= 0.5 ? 'selected' : ''}>${lang === 'en' ? 'On' : 'Açık'}</option>
                    <option value="0" ${p.v < 0.5 ? 'selected' : ''}>${lang === 'en' ? 'Off' : 'Kapalı'}</option>
@@ -229,8 +253,8 @@ function renderParamTable() {
             <td class="param-desc-cell">
                 <div class="param-desc">${desc || '<span class="text-muted">—</span>'}</div>
                 <div class="param-limits">
-                    <span class="param-default">${defLabel}: <strong>${formatParamValue(p.d, p.t)}</strong></span>
-                    ${isBool ? '' : `<span class="param-range">${rangeLabel}: ${formatParamValue(p.mn, p.t)} … ${formatParamValue(p.mx, p.t)}</span>`}
+                    <span class="param-default">${defLabel}: <strong>${paramOptionLabel(opts, p.d, lang) || formatParamValue(p.d, p.t)}</strong></span>
+                    ${(isBool || opts) ? '' : `<span class="param-range">${rangeLabel}: ${formatParamValue(p.mn, p.t)} … ${formatParamValue(p.mx, p.t)}</span>`}
                     <span class="param-type">${PARAM_TYPE_NAMES[p.t] || ''}</span>
                 </div>
             </td>

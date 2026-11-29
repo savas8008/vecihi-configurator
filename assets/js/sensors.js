@@ -42,6 +42,9 @@
 (function() {
     'use strict';
 
+    // Son görülen kontrol döngüsü taşma sayısı (sys.ovr artışını vurgulamak için)
+    var sysLastOvr = null;
+
     // autoFollowPlane değişkeni yoksa tanımla
     if (typeof window.autoFollowPlane === 'undefined') {
         window.autoFollowPlane = true;
@@ -536,6 +539,32 @@
             if (sysRam) {
                 var ramKB = (data.sys.ram / 1024).toFixed(1);
                 sysRam.textContent = ramKB;
+            }
+
+            // Kontrol döngüsü: eski firmware bu alanları göndermez → satır gizli kalır.
+            // ctl_tgt 0 ise kapı kapalı (LSM6DSM / IMU yok): döngü hızı = kontrol hızı.
+            var ctlRow = document.getElementById('sys-ctl-row');
+            if (ctlRow && data.sys.ctl_tgt !== undefined && data.sys.ctl_tgt > 0) {
+                ctlRow.style.display = '';
+                var ctl = data.sys.ctl || 0, tgt = data.sys.ctl_tgt, ovr = data.sys.ovr || 0;
+                var ctlEl = document.getElementById('sys-ctl');
+                var tgtEl = document.getElementById('sys-ctl-tgt');
+                var ovrEl = document.getElementById('sys-ovr');
+                if (ctlEl) {
+                    ctlEl.textContent = ctl;
+                    // %3'ten fazla eksik → hedef tutturulamıyor
+                    ctlEl.className = (ctl < tgt * 0.97) ? 'text-warning' : 'text-white';
+                }
+                if (tgtEl) tgtEl.textContent = tgt;
+                if (ovrEl) {
+                    // Açılıştan beri birikimli; artması bu kart/yük için LOOP_RATE'in fazla olduğunu gösterir
+                    if (typeof sysLastOvr === 'number' && ovr > sysLastOvr) ovrEl.className = 'text-warning';
+                    else if (ovr === 0) ovrEl.className = 'text-success';
+                    ovrEl.textContent = ovr;
+                    sysLastOvr = ovr;
+                }
+            } else if (ctlRow) {
+                ctlRow.style.display = 'none';
             }
         }
     }
