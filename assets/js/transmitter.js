@@ -48,6 +48,10 @@ function updateTransmitterUI() {
         else if (transmitterConfig.protocol === 1 || transmitterConfig.protocol === 'elrs') protocolEl.value = 'elrs';
         else if (transmitterConfig.protocol === 2 || transmitterConfig.protocol === 'mavlink_elrs') protocolEl.value = 'mavlink_elrs';
     }
+    // SBUS kutupluğu (eski firmware alanı göndermez → kapalı)
+    const invEl = document.getElementById('sbusInverted');
+    if (invEl) invEl.checked = (transmitterConfig.sbus_inverted === true || transmitterConfig.sbus_inverted === 'true');
+    updateSbusInvertedVisibility();
 
     // 2. Kanal Atamalarını Doğrudan Seçicilere Yaz
     const ch = transmitterConfig.channels || { roll:1, pitch:2, throttle:3, yaw:4 };
@@ -71,6 +75,18 @@ function updateTransmitterUI() {
     if(document.getElementById('revYaw')) document.getElementById('revYaw').checked = isTrue(rev.yaw);
     if(document.getElementById('revThrottle')) document.getElementById('revThrottle').checked = isTrue(rev.throttle);
 }
+// SBUS kutupluk anahtarı yalnızca SBUS seçiliyken anlamlı
+function updateSbusInvertedVisibility() {
+    const protocolEl = document.getElementById('protocolSelect');
+    const row = document.getElementById('sbusInvertedRow');
+    if (!protocolEl || !row) return;
+    row.style.display = (protocolEl.value === 'sbus') ? '' : 'none';
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const protocolEl = document.getElementById('protocolSelect');
+    if (protocolEl) protocolEl.addEventListener('change', updateSbusInvertedVisibility);
+});
+
 function saveTransmitterConfig() {
     // 1. Protokolü al
     const protocol = document.getElementById('protocolSelect').value;
@@ -92,8 +108,10 @@ function saveTransmitterConfig() {
     };
 
     // 4. Veri Paketini Oluştur
+    const invEl = document.getElementById('sbusInverted');
     const payload = {
         protocol: protocol,
+        sbus_inverted: invEl ? invEl.checked : false,
         channels: channels,
         reverse: reverse
     };

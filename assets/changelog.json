@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-11-28",
+    "items": [
+      "Parametreler sayfasında kart bir değeri sınırlara kırptığında artık ekranda kartın gerçekten yazdığı değer görünüyor (önceden onay mesajı sayfaya hiç ulaşmıyordu)",
+      "Ayar yedeğinden geri yüklemede I2C, GPS, alıcı, OSD ve batarya ADC pinleri artık kaydediliyor; önceden kart yeniden başlayınca eski pinlerle açılabiliyordu",
+      "I2C pinleri 'Devre Dışı' bırakıldığında (ör. IMU ve barometre SPI'dayken) kart artık I2C hattını hiç açmıyor; önceden çekirdeğin varsayılan pinlerini (ESP32'de GPIO 21/22, S3'te 8/9) kullanıcı atamadan sürüyordu",
+      "Standart (ters) SBUS desteği: Kumanda sayfasına 'SBUS ters (standart)' anahtarı eklendi. FrSky, Futaba, RadioMaster gibi alıcıların SBUS çıkışı artık invertör olmadan okunuyor. Alıcı otomatik bulma, sinyalin ters olup olmadığını kendisi tespit edip kaydediyor. Varsayılan kapalı; ters çevrilmemiş SBUS kullananlar için davranış değişmedi",
+      "Ayar yedeğinden geri yüklemede kumanda ayarları düzeltildi: önceden protokol her zaman SBUS'a dönüyordu (CRSF/ELRS kullanıcısında alıcı okunmuyordu) ve kanal sırası bir kayıyordu (roll CH2'ye, pitch CH3'e bağlanıyordu). Artık protokol ve kanallar doğru geri yükleniyor; arm kanalı da yedeğe dahil. Daha önce yedekten geri yükleme yaptıysanız Kumanda sayfasında protokolü ve kanal atamalarını kontrol edin"
+    ]
+  },
+  {
     "date": "2026-11-23",
     "items": [
       "Barometre desteği genişledi ve Donanım sayfası yenilendi: BMP180'e ek olarak BMP280 / BME280 destekleniyor; I2C'de (0x76/0x77) ya da SPI'da (Donanım sayfasında 'Barometre CS' seçilerek) açılışta kendiliğinden tanınıyor. Önceden 0x77'deki her çip BMP180 sanılıyordu ve farklı bir çip hata vermeden yanlış irtifa üretebiliyordu; artık tanınmayan çip kullanılmıyor (irtifa GPS'ten alınıyor). Donanım sayfası cihaza göre değil hatta göre düzenlendi: 'I2C Sensör Hattı' ve 'SPI Sensör Hattı' (ortak SCK/MISO/MOSI + cihaz başına CS); rozetler ve tarama sonuçları bulunan çiplerin gerçek adını gösteriyor. BMP180 kullananlar için davranış değişmedi",

@@ -271,6 +271,8 @@ window.VECIHI_LOCALE_EN = {
     "proto_sbus": "SBUS / IBUS",
     "proto_elrs": "CRSF (ELRS / Crossfire)",
     "proto_mavlink": "MAVLink",
+    "sbus_inverted": "SBUS inverted (standard)",
+    "sbus_inverted_hint": "Most receivers (FrSky, Futaba, RadioMaster) output standard (inverted) SBUS — leave this on. Turn it off if you use the receiver's 'uninverted SBUS' output or an external inverter. The receiver pin scan detects the right value automatically.",
     "ch_map_label": "CHANNEL MAP",
     "ch_map_hint": "Assign the desired physical receiver channel to each axis",
     "ch_reverse_label": "CHANNEL REVERSE",
@@ -796,6 +798,7 @@ window.VECIHI_LOCALE_EN = {
     "st_off": "OFF / MISSING",
     "proto": "Protocol: <b>{p}</b>",
     "proto_pending": "Protocol: <b>{new}</b> (saved: {old}) — applied on Save",
+    "sbus_inv_suffix": "(inverted)",
     "conflict": "The same pin is assigned to more than one function:"
   },
   "pin_scan": {
@@ -843,7 +846,8 @@ window.VECIHI_LOCALE_EN = {
     "rx_not_found": "No receiver data seen on any pin (pins with activity: {pins}). ELRS receivers send nothing while not linked to the radio — turn the radio on and try again.",
     "rx_try_ping": "Search with TX (CRSF)",
     "rx_found": "Receiver found: {proto}, RX GPIO{rx}",
-    "rx_sbus_inverted": "The signal is standard (inverted) SBUS. The board currently reads only non-inverted SBUS: use the receiver's \"uninverted SBUS\" output or add an inverter.",
+    "rx_sbus_inverted": "The signal is standard (inverted) SBUS — the board will read it with \"SBUS inverted\" on.",
+    "rx_sbus_plain": "The signal is non-inverted SBUS — the board will read it with \"SBUS inverted\" off.",
     "rx_sbus_no_tx": "SBUS is one-way; no TX pin is needed.",
     "rx_tx_found": "TX GPIO{tx} — the receiver answered",
     "rx_tx_not_found": "TX pin could not be verified ({n} pins tried). The receiver ignores data from the board while it is not linked to the radio — turn the radio on and try again.",

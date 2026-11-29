@@ -20,6 +20,9 @@ let hwLastSensors = null;
 let hwPendingRcProtocol = null;
 // Karttaki kayıtlı protokol (transmitter_page_data'dan, 0/1/2)
 let hwSavedRcProtocol = null;
+// SBUS kutupluğu: tarama SBUS bulduysa bekleyen değer; kayıtlı değer transmitter_page_data'dan
+let hwPendingSbusInv = null;
+let hwSavedSbusInv = null;
 
 const HW_PROTO_FROM_STR = { sbus: 0, elrs: 1, mavlink_elrs: 2 };
 const HW_PROTO_LABEL = { 0: 'SBUS', 1: 'CRSF / ELRS', 2: 'MAVLink ELRS' };
@@ -114,6 +117,7 @@ function updateHardwareStatus(sensors) {
 function onHardwarePageData(pageType, data) {
     if (pageType === 'transmitter' && data && data.protocol !== undefined) {
         hwSavedRcProtocol = (typeof data.protocol === 'number') ? data.protocol : HW_PROTO_FROM_STR[data.protocol];
+        if (data.sbus_inverted !== undefined) hwSavedSbusInv = (data.sbus_inverted === true || data.sbus_inverted === 'true');
         _hwRenderProto();
     }
     if (pageType === 'outputs') {
@@ -157,21 +161,30 @@ function _hwRenderRxStatus() {
     else _hwStatus('hwst-rx', '', '');
 }
 
+function _hwProtoLabel(p, inv) {
+    const base = HW_PROTO_LABEL[p] || '?';
+    if (p === 0 && inv === true) return base + ' ' + _hwT('sbus_inv_suffix', '(ters)');
+    return base;
+}
+
 function _hwRenderProto() {
     const el = document.getElementById('hwRxProto');
     if (!el) return;
-    const saved = HW_PROTO_LABEL[hwSavedRcProtocol] || '?';
-    if (hwPendingRcProtocol !== null && hwPendingRcProtocol !== hwSavedRcProtocol) {
+    const saved = _hwProtoLabel(hwSavedRcProtocol, hwSavedSbusInv);
+    const protoChanged = hwPendingRcProtocol !== null && hwPendingRcProtocol !== hwSavedRcProtocol;
+    const invChanged   = hwPendingRcProtocol === 0 && hwPendingSbusInv !== null && hwPendingSbusInv !== hwSavedSbusInv;
+    if (protoChanged || invChanged) {
         el.innerHTML = _hwT('proto_pending', 'Protokol: <b>{new}</b> (kayıtlı: {old}) — Kaydet ile uygulanır',
-            { new: HW_PROTO_LABEL[hwPendingRcProtocol], old: saved });
+            { new: _hwProtoLabel(hwPendingRcProtocol, hwPendingSbusInv), old: saved });
     } else {
         el.innerHTML = _hwT('proto', 'Protokol: <b>{p}</b>', { p: saved });
     }
 }
 
 /** pin_scan.js: alıcı taraması protokol bulduğunda. */
-function setHardwarePendingProtocol(p) {
+function setHardwarePendingProtocol(p, sbusInv = null) {
     hwPendingRcProtocol = p;
+    hwPendingSbusInv = sbusInv;
     _hwRenderProto();
 }
 
@@ -222,12 +235,14 @@ function saveHardwareConfig() {
     }
     const payload = { pins: _hwCollect() };
     if (hwPendingRcProtocol !== null) payload.rc_protocol = hwPendingRcProtocol;
+    if (hwPendingRcProtocol === 0 && hwPendingSbusInv !== null) payload.rc_sbus_inv = hwPendingSbusInv ? 1 : 0;
 
     if (typeof savePitotConfig === 'function') savePitotConfig();
     setTimeout(() => {
         if (typeof log === 'function') log(`📤 ${_hwT('log_saving', 'Donanım ayarları kaydediliyor')}: ${JSON.stringify(payload)}`, 'info');
         sendCommand(`PINS_SAVE ${JSON.stringify(payload)}`);
         hwPendingRcProtocol = null;
+        hwPendingSbusInv = null;
     }, 300);
 }
 

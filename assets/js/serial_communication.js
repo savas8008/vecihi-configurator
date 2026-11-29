@@ -815,7 +815,7 @@ function handleStreamData(streamType, streamData, raw) {
 function handleStatusResponse(command, result, data) {
     // Parametre tablosu: firmware YAZILAN degeri geri bildirir (kirpilmis olabilir)
     if (command === 'PARAM_SET') {
-        const _pd = (typeof null !== 'undefined' && null && null.status) ? null.status : null;
+        const _pd = (data && data.status) ? data.status : null;
         if (_pd && typeof handleParamSetResponse === 'function') {
             handleParamSetResponse(_pd.name, parseFloat(_pd.value));
         }

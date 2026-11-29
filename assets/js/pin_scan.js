@@ -236,15 +236,11 @@ function _psRenderRx(res) {
     let html = `<div class="text-success"><i class="bi bi-check-circle me-1"></i>${
         _psT('rx_found', 'Alıcı bulundu: {proto}, RX GPIO{rx}', { proto, rx: res.rx })}</div>`;
 
-    // Kart yalnızca düz (ters çevrilmemiş) SBUS'ı okuyabiliyor (receiver.cpp).
-    if (res.protocol === 0 && res.inverted) {
-        html += `<div class="text-warning">${_psT('rx_sbus_inverted',
-            'Sinyal standart (ters) SBUS. Kart şu an yalnızca ters çevrilmemiş SBUS okuyabiliyor: alıcının "uninverted SBUS" çıkışını kullanın ya da araya bir invertör koyun.')}</div>`;
-        _psRender('rx', html);
-        return;
-    }
-
     if (res.protocol === 0) {
+        // Kutupluk pinle birlikte kaydedilir (PINS_SAVE rc_sbus_inv → config.rc.sbus_inverted)
+        html += `<div class="text-secondary">${res.inverted
+            ? _psT('rx_sbus_inverted', 'Sinyal standart (ters) SBUS — kart bunu "SBUS ters" ayarıyla okuyacak.')
+            : _psT('rx_sbus_plain', 'Sinyal ters çevrilmemiş SBUS — kart bunu "SBUS ters" ayarı kapalı olarak okuyacak.')}</div>`;
         html += `<div class="text-secondary">${_psT('rx_sbus_no_tx', 'SBUS tek yönlüdür, TX pini gerekmez.')}</div>`;
         html += _psFilled('rx');
     } else if (res.tx >= 0) {
@@ -280,7 +276,7 @@ function applyScannedPins(kind) {
         if (el && pins[id] >= 0) el.value = pins[id];
     });
     if (kind === 'rx' && typeof setHardwarePendingProtocol === 'function') {
-        setHardwarePendingProtocol(res.protocol);
+        setHardwarePendingProtocol(res.protocol, res.protocol === 0 ? !!res.inverted : null);
     }
     // Çakışma uyarısını tazele (hardware_page.js 'change' dinliyor)
     const any = document.getElementById(Object.keys(pins)[0]);
