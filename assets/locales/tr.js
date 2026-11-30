@@ -138,7 +138,10 @@ window.VECIHI_LOCALE_TR = {
     "temperature": "SICAKLIK",
     "free_ram": "BOŞ RAM",
     "ctl_rate": "Kontrol",
-    "ctl_overrun": "Taşma"
+    "ctl_overrun": "Taşma",
+    "ovr_src": "Kaynak",
+    "ovr_src_off": "döngü profili kapalı (Uçuş Kaydı → Döngü profilini aç)",
+    "ovr_src_none": "yok"
   },
   "calibration": {
     "page_title": "Kalibrasyon",

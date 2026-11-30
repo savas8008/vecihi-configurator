@@ -563,6 +563,26 @@
                     ovrEl.textContent = ovr;
                     sysLastOvr = ovr;
                 }
+                // Taşma kaynağı (firmware: döngü profili açıkken "osd 12,seri 3")
+                var srcRow = document.getElementById('sys-ovr-src-row');
+                var srcEl  = document.getElementById('sys-ovr-src');
+                if (srcRow && srcEl && data.sys.prof !== undefined) {
+                    srcRow.style.display = '';
+                    if (!data.sys.prof) {
+                        srcEl.className = 'text-muted';
+                        srcEl.textContent = (typeof _vT === 'function')
+                            ? _vT('sensors.ovr_src_off', 'döngü profili kapalı (Uçuş Kaydı → Döngü profilini aç)')
+                            : 'döngü profili kapalı (Uçuş Kaydı → Döngü profilini aç)';
+                    } else if (!data.sys.ovr_src) {
+                        srcEl.className = 'text-success';
+                        srcEl.textContent = (typeof _vT === 'function') ? _vT('sensors.ovr_src_none', 'yok') : 'yok';
+                    } else {
+                        srcEl.className = 'text-warning';
+                        var txt = data.sys.ovr_src.split(',').join(' · ');
+                        if (data.sys.ovr_us) txt += ' · max ' + data.sys.ovr_us + ' µs';
+                        srcEl.textContent = txt;
+                    }
+                }
             } else if (ctlRow) {
                 ctlRow.style.display = 'none';
             }

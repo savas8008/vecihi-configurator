@@ -749,6 +749,10 @@
               <div class="small text-muted mt-1" id="sys-ctl-row" style="display:none;">
                 <span data-i18n="sensors.ctl_rate">Kontrol</span>: <span id="sys-ctl" class="text-white">--</span>/<span id="sys-ctl-tgt">--</span> Hz
                 · <span data-i18n="sensors.ctl_overrun">Taşma</span>: <span id="sys-ovr">--</span>
+                <!-- Taşma kaynağı: yalnızca döngü profili açıkken dolu (firmware sys.ovr_src) -->
+                <div id="sys-ovr-src-row" style="display:none;">
+                  <span data-i18n="sensors.ovr_src">Kaynak</span>: <span id="sys-ovr-src" class="text-warning">--</span>
+                </div>
               </div>
             </div>
           </div>

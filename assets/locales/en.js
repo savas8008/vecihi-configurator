@@ -138,7 +138,10 @@ window.VECIHI_LOCALE_EN = {
     "temperature": "TEMPERATURE",
     "free_ram": "FREE RAM",
     "ctl_rate": "Control",
-    "ctl_overrun": "Overrun"
+    "ctl_overrun": "Overrun",
+    "ovr_src": "Source",
+    "ovr_src_off": "loop profile off (Flight Log → Enable loop profile)",
+    "ovr_src_none": "none"
   },
   "calibration": {
     "page_title": "Calibration",
