@@ -556,6 +556,23 @@
                     ctlEl.className = (ctl < tgt * 0.97) ? 'text-warning' : 'text-white';
                 }
                 if (tgtEl) tgtEl.textContent = tgt;
+                // PID hızı (Mahony + PID + mikser); eski firmware göndermez → satır gizli
+                var pidRow = document.getElementById('sys-pid-row');
+                if (pidRow) {
+                    if (data.sys.pid_tgt !== undefined && data.sys.pid_tgt > 0) {
+                        pidRow.style.display = '';
+                        var pid = data.sys.pid || 0, ptgt = data.sys.pid_tgt;
+                        var pidEl = document.getElementById('sys-pid');
+                        var ptgtEl = document.getElementById('sys-pid-tgt');
+                        if (pidEl) {
+                            pidEl.textContent = pid;
+                            pidEl.className = (pid < ptgt * 0.97) ? 'text-warning' : 'text-white';
+                        }
+                        if (ptgtEl) ptgtEl.textContent = ptgt;
+                    } else {
+                        pidRow.style.display = 'none';
+                    }
+                }
                 if (ovrEl) {
                     // Açılıştan beri birikimli; artması bu kart/yük için LOOP_RATE'in fazla olduğunu gösterir
                     if (typeof sysLastOvr === 'number' && ovr > sysLastOvr) ovrEl.className = 'text-warning';
