@@ -63,6 +63,7 @@ function handleParamListChunk(d) {
         }
         plog(`⚙️ ${paramList.length} parametre alındı`, 'success');
         if (typeof hidePageLoading === 'function') hidePageLoading('parameters');
+        if (typeof imuRateOnParamList === 'function') imuRateOnParamList(paramList);   // Tercihler → IMU & Döngü Hızı
         renderParamTable();
     }
 }
@@ -75,6 +76,7 @@ function handleParamSetResponse(name, value) {
     paramPendingSave.delete(name);
     const p = paramList.find(x => x.n === name);
     if (p) p.v = value;
+    if (typeof imuRateOnParamSet === 'function') imuRateOnParamSet(name, value);   // Tercihler → IMU & Döngü Hızı
 
     const input = document.querySelector(`[data-param-input="${name}"]`);
     if (input) {

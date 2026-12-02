@@ -42,9 +42,6 @@
 (function() {
     'use strict';
 
-    // Son görülen kontrol döngüsü taşma sayısı (sys.ovr artışını vurgulamak için)
-    var sysLastOvr = null;
-
     // autoFollowPlane değişkeni yoksa tanımla
     if (typeof window.autoFollowPlane === 'undefined') {
         window.autoFollowPlane = true;
@@ -541,68 +538,6 @@
                 sysRam.textContent = ramKB;
             }
 
-            // Kontrol döngüsü: eski firmware bu alanları göndermez → satır gizli kalır.
-            // ctl_tgt 0 ise kapı kapalı (LSM6DSM / IMU yok): döngü hızı = kontrol hızı.
-            var ctlRow = document.getElementById('sys-ctl-row');
-            if (ctlRow && data.sys.ctl_tgt !== undefined && data.sys.ctl_tgt > 0) {
-                ctlRow.style.display = '';
-                var ctl = data.sys.ctl || 0, tgt = data.sys.ctl_tgt, ovr = data.sys.ovr || 0;
-                var ctlEl = document.getElementById('sys-ctl');
-                var tgtEl = document.getElementById('sys-ctl-tgt');
-                var ovrEl = document.getElementById('sys-ovr');
-                if (ctlEl) {
-                    ctlEl.textContent = ctl;
-                    // %3'ten fazla eksik → hedef tutturulamıyor
-                    ctlEl.className = (ctl < tgt * 0.97) ? 'text-warning' : 'text-white';
-                }
-                if (tgtEl) tgtEl.textContent = tgt;
-                // PID hızı (Mahony + PID + mikser); eski firmware göndermez → satır gizli
-                var pidRow = document.getElementById('sys-pid-row');
-                if (pidRow) {
-                    if (data.sys.pid_tgt !== undefined && data.sys.pid_tgt > 0) {
-                        pidRow.style.display = '';
-                        var pid = data.sys.pid || 0, ptgt = data.sys.pid_tgt;
-                        var pidEl = document.getElementById('sys-pid');
-                        var ptgtEl = document.getElementById('sys-pid-tgt');
-                        if (pidEl) {
-                            pidEl.textContent = pid;
-                            pidEl.className = (pid < ptgt * 0.97) ? 'text-warning' : 'text-white';
-                        }
-                        if (ptgtEl) ptgtEl.textContent = ptgt;
-                    } else {
-                        pidRow.style.display = 'none';
-                    }
-                }
-                if (ovrEl) {
-                    // Açılıştan beri birikimli; artması bu kart/yük için LOOP_RATE'in fazla olduğunu gösterir
-                    if (typeof sysLastOvr === 'number' && ovr > sysLastOvr) ovrEl.className = 'text-warning';
-                    else if (ovr === 0) ovrEl.className = 'text-success';
-                    ovrEl.textContent = ovr;
-                    sysLastOvr = ovr;
-                }
-                // Taşma kaynağı (firmware: döngü profili açıkken "osd 12,seri 3")
-                var srcRow = document.getElementById('sys-ovr-src-row');
-                var srcEl  = document.getElementById('sys-ovr-src');
-                if (srcRow && srcEl && data.sys.prof !== undefined) {
-                    srcRow.style.display = '';
-                    if (!data.sys.prof) {
-                        srcEl.className = 'text-muted';
-                        srcEl.textContent = (typeof _vT === 'function')
-                            ? _vT('sensors.ovr_src_off', 'döngü profili kapalı (Uçuş Kaydı → Döngü profilini aç)')
-                            : 'döngü profili kapalı (Uçuş Kaydı → Döngü profilini aç)';
-                    } else if (!data.sys.ovr_src) {
-                        srcEl.className = 'text-success';
-                        srcEl.textContent = (typeof _vT === 'function') ? _vT('sensors.ovr_src_none', 'yok') : 'yok';
-                    } else {
-                        srcEl.className = 'text-warning';
-                        var txt = data.sys.ovr_src.split(',').join(' · ');
-                        if (data.sys.ovr_us) txt += ' · max ' + data.sys.ovr_us + ' µs';
-                        srcEl.textContent = txt;
-                    }
-                }
-            } else if (ctlRow) {
-                ctlRow.style.display = 'none';
-            }
         }
     }
 
