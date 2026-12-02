@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-02",
+    "items": [
+      "I2C'deki barometre (BMP180 ve BMP280/BME280) artık beklemesiz okunuyor: işlemci baro ile I2C hattı arasındaki aktarımın bitmesini beklemiyor, IMU okumaları gecikmiyor. Ölçüldü (ESP32 + MPU6050 + BMP180, 1000 Hz): baronun döngüde tek seferde aldığı süre ~750 µs'den ~260 µs'ye indi, baro örnekleme hızı aynı (~19/sn). Aynı hattaki pitot da bu işle çakışmayacak şekilde güncellendi. SPI'daki baro ve LSM6DSM'li kartlarda davranış değişmedi",
+      "I2C'deki MPU6050/6500 ile 2000 Hz jiroskop hızı: LOOP_RATE 2000 ve DLPF modu 0 seçilince okumaların yarısında yalnızca jiroskop, yarısında jiroskop + ivme okunuyor (ivme çipin kendi hızı olan 1000 Hz'te). Kart, I2C hattının bu hıza yetip yetmediğini açılışta ölçüyor; yetmezse hızı düşürüyor. Ölçüldü: configurator akışı kapalıyken 2000/2000 Hz, saniyede ~0,2-0,5 kaçan örnek. Otomatik hız I2C'de yine 500 Hz; 500 ve 1000 Hz'te davranış değişmedi. DLPF 0'da donanım filtresi ~256 Hz'e açılır, titreşimi yazılım filtreleri süzer",
+      "Tercihler sayfasına 'IMU & Döngü Hızı' sekmesi eklendi: kartın açılışta algıladığı IMU ve bağlantı yolu (ör. MPU6050 · I2C), uygulanan jiroskop / PID hızı görünür; jiroskop hızı, donanım filtresi (DLPF) ve PID hızı buradan seçilir. Seçenekler hatta göre gelir (I2C'de en fazla 2000 Hz, SPI'da 4000 Hz), geçersiz birleşimler (ör. DLPF 3 ile 2000 Hz) uyarıyla engellenir, tavsiye edilen değerler işaretlidir. IMU bulunamazsa Donanım sayfasına yönlendirir",
+      "Sensörler → MCU kartı sadeleşti: CORE 1 altında yalnızca döngü hızı gösteriliyor (kontrol hızı, taşma ve kaynak satırları kaldırıldı; uygulanan hızlar artık Tercihler → IMU & Döngü Hızı sekmesinde). Sayfalardaki 'Bağlantı pinleri artık Donanım sayfasında' notları kaldırıldı"
+    ]
+  },
+  {
     "date": "2026-12-01",
     "items": [
       "Jiroskop 4000 Hz'e kadar ve yeni PID_RATE parametresi: LOOP_RATE artık jiroskop hızıdır (500/1000/2000/4000; 1000 üstü DLPF modu 0 ister). Tutum (Mahony), PID ve mikser PID_RATE hızında çalışır (Otomatik: 2000 Hz ya da jiroskop hızı, hangisi düşükse); irtifa en fazla 1000 Hz. Sensörler → MCU kartında gerçekleşen PID hızı da görünür. ESP32-S3 + SPI IMU'da 4000/4000 ölçüldü (configurator akışı kapalıyken 30 sn'de ~7 kaçan örnek). Mevcut ayarlarda davranış değişmez; değişiklik yeniden başlatmada uygulanır",
