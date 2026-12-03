@@ -1,5 +1,49 @@
 [
   {
+    "date": "2026-12-03",
+    "items": [
+      "İvme sıçrama koruması 2000/4000 Hz jiroskop hızında da çalışıyor: ivme çipte 1000 Hz'te yenilendiği için jiroskop daha hızlı okunduğunda aynı ivme örneği art arda 2-4 kez işleniyor ve 3 örnekli medyan, tek örneklik bir sıçramayı çoğunluk sayıp geçiriyordu. Artık ivme zinciri (makullük kontrolü + medyan) yalnızca yeni ivme örneğinde ilerliyor; aradaki turlarda son değer tutuluyor. Ölçüldü (ESP32 + MPU6050, I2C 2000 Hz): enjekte edilen 5,9 g'lik sıçrama önce 1 ms boyunca Mahony ve irtifa tahminine geçiyordu, artık tamamen bastırılıyor. 1000 Hz ve altı, LSM6DSM ve simülatörde davranış değişmedi (SITL çıktıları birebir aynı). ESP32-S3 + SPI 4000 Hz'te de ölçüldü: önceki kod sıçramayı 5 denemenin 5'inde 1-2 ms geçiriyordu, yeni kod 10 denemenin hiçbirinde geçirmedi. Kalan küçük risk: çipin gerçek ivme hızı 1000 Hz'in biraz altında (~970 Hz) olduğu için kabul edilen ivme okumalarının ~%3'ü bir önceki örneğin tekrarı; o örnek bozuksa sıçrama nadiren geçebilir (eskiden her örnekte oluyordu)",
+      "Sensörler → MCU kartına kontrol ve PID hızı göstergesi geri geldi: CORE 1 döngü hızının altında gerçekleşen / hedef kontrol hızı, PID hızı ve saniyede kaçırılan IMU örneği görünür. Hız hedefin %98'inin altına düşerse ya da örnek kaçarsa sarı yanar. Veriler kart tarafından zaten gönderiliyordu, firmware değişmedi. LSM6DSM'li kartlarda (hız kapısı yok) satırlar gizli",
+      "Tercihler → IMU & Döngü Hızı sekmesi açıkken karta bağlanınca 'Kayıtlı değerler okunuyor' yazısı dönüp duruyordu (özellikle ESP32-S3'te, çünkü bağlanınca kart yeniden başlıyor). Neden: kart aynı anda gelen iki komuttan yalnızca sonuncusunu işliyor ve değer isteği, açılıştaki sayfa veri istekleriyle çakışıp kayboluyordu. Artık istek bu isteklerden sonra gönderiliyor, yanıt gelmezse 3 kez yeniden deneniyor"
+    ]
+  },
+  {
+    "date": "2026-12-02",
+    "items": [
+      "I2C'deki barometre (BMP180 ve BMP280/BME280) artık beklemesiz okunuyor: işlemci baro ile I2C hattı arasındaki aktarımın bitmesini beklemiyor, IMU okumaları gecikmiyor. Ölçüldü (ESP32 + MPU6050 + BMP180, 1000 Hz): baronun döngüde tek seferde aldığı süre ~750 µs'den ~260 µs'ye indi, baro örnekleme hızı aynı (~19/sn). Aynı hattaki pitot da bu işle çakışmayacak şekilde güncellendi. SPI'daki baro ve LSM6DSM'li kartlarda davranış değişmedi",
+      "I2C'deki MPU6050/6500 ile 2000 Hz jiroskop hızı: LOOP_RATE 2000 ve DLPF modu 0 seçilince okumaların yarısında yalnızca jiroskop, yarısında jiroskop + ivme okunuyor (ivme çipin kendi hızı olan 1000 Hz'te). Kart, I2C hattının bu hıza yetip yetmediğini açılışta ölçüyor; yetmezse hızı düşürüyor. Ölçüldü: configurator akışı kapalıyken 2000/2000 Hz, saniyede ~0,2-0,5 kaçan örnek. Otomatik hız I2C'de yine 500 Hz; 500 ve 1000 Hz'te davranış değişmedi. DLPF 0'da donanım filtresi ~256 Hz'e açılır, titreşimi yazılım filtreleri süzer",
+      "Tercihler sayfasına 'IMU & Döngü Hızı' sekmesi eklendi: kartın açılışta algıladığı IMU ve bağlantı yolu (ör. MPU6050 · I2C), uygulanan jiroskop / PID hızı görünür; jiroskop hızı, donanım filtresi (DLPF) ve PID hızı buradan seçilir. Seçenekler hatta göre gelir (I2C'de en fazla 2000 Hz, SPI'da 4000 Hz), geçersiz birleşimler (ör. DLPF 3 ile 2000 Hz) uyarıyla engellenir, tavsiye edilen değerler işaretlidir. IMU bulunamazsa Donanım sayfasına yönlendirir",
+      "Sensörler → MCU kartı sadeleşti: CORE 1 altında yalnızca döngü hızı gösteriliyor (kontrol hızı, taşma ve kaynak satırları kaldırıldı; uygulanan hızlar artık Tercihler → IMU & Döngü Hızı sekmesinde). Sayfalardaki 'Bağlantı pinleri artık Donanım sayfasında' notları kaldırıldı"
+    ]
+  },
+  {
+    "date": "2026-12-01",
+    "items": [
+      "Jiroskop 4000 Hz'e kadar ve yeni PID_RATE parametresi: LOOP_RATE artık jiroskop hızıdır (500/1000/2000/4000; 1000 üstü DLPF modu 0 ister). Tutum (Mahony), PID ve mikser PID_RATE hızında çalışır (Otomatik: 2000 Hz ya da jiroskop hızı, hangisi düşükse); irtifa en fazla 1000 Hz. Sensörler → MCU kartında gerçekleşen PID hızı da görünür. ESP32-S3 + SPI IMU'da 4000/4000 ölçüldü (configurator akışı kapalıyken 30 sn'de ~7 kaçan örnek). Mevcut ayarlarda davranış değişmez; değişiklik yeniden başlatmada uygulanır",
+      "Görev planlayıcı (iNav modeli): kumanda, GPS, pil, aux çıkış, USB, durum LED'i, OSD ve telemetri artık her döngü turunda değil kendi hızlarında çalışıyor (her turda yalnızca biri); jiroskop ve PID her zaman önce gelir. Kumanda yeni veri geldikçe işlenir; mod/failsafe/arm mantığı PID adımında çalışır, IMU arızasında da 10 ms'de bir çalışmaya devam eder",
+      "IMU okuması ve servo/motor çıkış yazması hızlandı: SPI'daki IMU artık Arduino kütüphanesi yerine doğrudan donanımdan okunuyor (~40 → ~18 µs), 6 PWM kanalı doğrudan registera yazılıyor (~21 → ~2 µs). İkisi de açılışta eski yolla karşılaştırılarak doğrulanır; tutmazsa eski yol kullanılır",
+      "Barometre okuması kontrol döngüsünden ayrıldı ve iki parçaya bölündü (sensörden okuma / irtifa hesabı); 4 kHz'te baro kaynaklı kaçan örnek kalmadı. İrtifa ve variometre davranışı aynı",
+      "I2C'deki MPU6050/6500 için okuma artık beklemesiz: işlemci I2C transferinin bitmesini beklemiyor (ölçüldü: işlemci yükü %85 → %7,5). Yeni veri, çipin kendi 'veri hazır' bayrağından anlaşılıyor; sahte taşma ve yanlış zaman damgası giderildi. I2C'de LOOP_RATE 1000 Hz artık seçilebilir (otomatik hâlâ 500 Hz); aynı hattaki BMP180 baro 1000 Hz'te ara sıra örnek kaçırtabilir",
+      "MPU6500/9250'de DLPF modu 0 iken hız hesabı düzeltildi (çip bu modda 8 kHz üretir); bu modda ivmeölçerin donanım filtresi ~44 Hz'te tutulur",
+      "Kontrol döngüsü hızlandı: IMU işleme, Mahony, PID/mikser, irtifa ve SPI okuması artık flash yerine işlemcinin hızlı belleğinden (IRAM) çalışıyor. Önceden bu kodlar her seferinde flash önbelleğine yeniden yüklenmeyi bekliyordu; kontrol adımı başına süre ~490 µs'den ~115 µs'ye, döngü hızı ~3600'den ~8700 tur/sn'ye çıktı (ESP32-S3, SPI IMU ile ölçüldü). Uçuş davranışı değişmedi",
+      "Sensörler sayfasının veri akışı ikiye bölündü: yönelim (3D model, açılar, mod, arm) artık saniyede 20 kez geliyor (önceden 4), GPS/irtifa/pil/sistem bilgileri saniyede 2 kez. Paket hazırlığı da hızlandı; sayfa açıkken kontrol döngüsünde görülen taşmalar giderildi",
+      "Gelişmiş ve Modlar sayfaları açılırken kontrol döngüsünde oluşan taşmalar azaltıldı (sayfa verisi daha hızlı hazırlanıyor, mod ayarları her istekte flash'tan okunmuyor)",
+      "MCU kartındaki taşma 'Kaynak' bilgisi düzeltildi: önceden kaçırılan örnek çoğunlukla yanlışlıkla 'filt' bölümüne yazılıyordu; artık iki IMU okuması arasında gerçekten en çok süreyi alan bölüm gösteriliyor ve Mahony ayrı 'ahrs' bölümü olarak ölçülüyor"
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "items": [
+      "Sensörler sayfasındaki taşma sayacı, kart masada hareketsiz dururken artık boşuna artmıyor (SPI'daki MPU6500/6000/9250). Önceden IMU'nun yeni örnek üretip üretmediği ölçüm değerlerinin bir öncekiyle aynı olup olmadığına bakılarak anlaşılıyordu; kart dururken ardışık iki gerçek örnek birebir aynı çıkabildiği için örnek atlanıyor, taşma sayılıyor ve kontrol döngüsüne o adımda 2 ms'lik zaman aralığı veriliyordu (saniyede ~6 kez). Artık çipin kendi \"yeni veri hazır\" bayrağı kullanılıyor: kontrol hızı tam 1000 Hz. I2C'deki IMU'larda davranış değişmedi"
+    ]
+  },
+  {
+    "date": "2026-11-29",
+    "items": [
+      "Kontrol döngüsü hızı artık sabit ve seçilebilir: Parametreler sayfasına LOOP_RATE eklendi (Otomatik / 500 / 1000 / 2000 Hz; otomatik SPI'da 1000, I2C'de 500 Hz). IMU bu hızda örnek üretiyor ve PID yalnızca taze örnekte çalışıyor. Önceden döngü hızı OSD ve diğer işlerin yüküne göre değişiyor, SPI'da turların bir kısmında aynı IMU örneği tekrar işleniyordu; bu D terimine gürültü ekliyor ve tek örneklik sıçrama filtresini zayıflatıyordu. Kart, IMU okuma süresinin yetmediği hızı açılışta kendiliğinden düşürüyor. Sensörler sayfasındaki MCU kartında gerçekleşen kontrol hızı ve kaçırılan örnek (taşma) sayısı görünüyor. Değişiklik yeniden başlatmada uygulanır"
+    ]
+  },
+  {
     "date": "2026-11-28",
     "items": [
       "Parametreler sayfasında kart bir değeri sınırlara kırptığında artık ekranda kartın gerçekten yazdığı değer görünüyor (önceden onay mesajı sayfaya hiç ulaşmıyordu)",

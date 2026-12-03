@@ -53,6 +53,7 @@
 <script src="assets/js/changelog.js"></script>
 <script src="assets/js/param_meta.js"></script>
 <script src="assets/js/parameters.js"></script>
+<script src="assets/js/imu_rate_page.js"></script>
     <link rel="stylesheet" href="assets/css/style.css"> 
     <style>
     /* ===== DONANIM DURUM BARI (header içi, sağa yaslanmış) ===== */
@@ -745,6 +746,15 @@
              <img src="assets/icons/core01.png" alt="XFlight" width="40" height="40" class="me-2 align-text-bottom">
              <br>
     <span id="sys-hz" class="fs-4 fw-bold text-white">0</span> <small class="text-muted">Hz</small>
+              <!-- Gerçekleşen / hedef kontrol ve PID hızı, saniyede kaçırılan IMU örneği
+                   (firmware sys.ctl/ctl_tgt, sys.pid/pid_tgt, sys.ovr). ctl_tgt 0 ise
+                   (LSM6DSM / IMU yok) hız kapısı yoktur → satırlar gizli. -->
+              <div class="small text-muted mt-1" id="sys-ctl-row" style="display:none;">
+                <div><span data-i18n="sensors.ctl_rate">Kontrol</span>: <span id="sys-ctl" class="text-white">--</span>/<span id="sys-ctl-tgt">--</span> Hz</div>
+                <div id="sys-pid-row" style="display:none;">PID: <span id="sys-pid" class="text-white">--</span>/<span id="sys-pid-tgt">--</span> Hz</div>
+                <div><span data-i18n="sensors.ctl_overrun">Kaçan örnek</span>: <span id="sys-ovr">--</span><span data-i18n="sensors.per_sec">/sn</span>
+                  <i class="bi bi-info-circle ms-1" style="font-size:0.7rem;" data-i18n-title="sensors.ctl_overrun_hint" title="Kontrol döngüsünün yakalayamadığı IMU örneği (saniyede). 0 olmalı. Bu sayfanın veri akışı da kartı meşgul eder: I2C 2000 Hz'te akış açıkken saniyede birkaç kayıp beklenir."></i></div>
+              </div>
             </div>
           </div>
           <div class="col-md-3 col-6">
@@ -996,11 +1006,6 @@
 <!-- ================== CALIBRATION PAGE ================== -->
 <div id="calibration" class="page">
 
-  <div class="hw-moved-note mb-3">
-    <i class="bi bi-motherboard me-1"></i>
-    <span data-i18n="hardware.moved_note">Bağlantı pinleri artık Donanım sayfasında.</span>
-    <a href="#" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a>
-  </div>
 
   <div class="panel p-3">
     <h2 class="panel-title"><i class="bi bi-tools"></i> Kalibrasyon</h2>
@@ -1186,11 +1191,6 @@
 <!-- GPS & NAVİGASYON SAYFASI -->
 <div id="gps" class="page">
 
-  <div class="hw-moved-note mb-3">
-    <i class="bi bi-motherboard me-1"></i>
-    <span data-i18n="hardware.moved_note">Bağlantı pinleri artık Donanım sayfasında.</span>
-    <a href="#" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a>
-  </div>
 
   <div class="panel p-3">
   <h2 class="panel-title"><i class="bi bi-geo-alt"></i> Navigasyon & GPS</h2>
@@ -1749,11 +1749,6 @@
 
  <div id="transmitter" class="page">
 
-  <div class="hw-moved-note mb-3">
-    <i class="bi bi-motherboard me-1"></i>
-    <span data-i18n="hardware.moved_note">Bağlantı pinleri artık Donanım sayfasında.</span>
-    <a href="#" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a>
-  </div>
 
     <div class="panel">
         <h2 class="panel-title"><i class="bi bi-controller"></i> Kumanda ve Alıcı Ayarları</h2>
@@ -2304,11 +2299,6 @@
    
 	<div id="advanced" class="page">
 
-  <div class="hw-moved-note mb-3">
-    <i class="bi bi-motherboard me-1"></i>
-    <span data-i18n="hardware.moved_note">Bağlantı pinleri artık Donanım sayfasında.</span>
-    <a href="#" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a>
-  </div>
 
     <div class="panel">
         <h2 class="panel-title"><i class="bi bi-sliders"></i> Tercihler</h2>
@@ -2323,6 +2313,9 @@
             </button>
             <button class="adv-tab" data-tab="adv-tab-4" data-cat="assist" onclick="switchAdvTab('adv-tab-4',this)">
                 <i class="bi bi-cpu"></i> <span data-i18n="advanced.tab_hw">Donanım & Filtreler</span>
+            </button>
+            <button class="adv-tab" data-tab="adv-tab-imu" data-cat="assist" onclick="switchAdvTab('adv-tab-imu',this); imuRateOnTabOpen();">
+                <i class="bi bi-speedometer2"></i> <span data-i18n="advanced.tab_imu">IMU & Döngü Hızı</span>
             </button>
             <button class="adv-tab" data-tab="adv-tab-5" data-cat="safety" onclick="switchAdvTab('adv-tab-5',this)">
                 <i class="bi bi-battery-half"></i> <span data-i18n="advanced.tab_battery">Batarya</span>
@@ -2681,6 +2674,101 @@
                 </div>
             </div>
 
+            <!-- ==================== IMU & DÖNGÜ HIZI (assets/js/imu_rate_page.js) ==================== -->
+            <div id="adv-tab-imu" class="adv-tab-pane">
+                <div class="panel4 mode-cat-assist">
+                    <div class="mode-category-title"><i class="bi bi-speedometer2"></i> <span data-i18n="imurate.title">IMU & Döngü Hızı</span></div>
+                    <div>
+                    <div class="row">
+                    <!-- Sol: algılanan IMU ve kartın uyguladığı hızlar -->
+                    <div class="col-md-5 border-end border-secondary">
+                        <h6 class="text-muted border-bottom border-secondary pb-1" data-i18n="imurate.sec_detected">Algılanan IMU</h6>
+                        <div class="mb-2 row">
+                            <label class="col-sm-6 col-form-label col-form-label-sm" data-i18n="imurate.detected">IMU ve bağlantı</label>
+                            <div class="col-sm-6 col-form-label col-form-label-sm fw-bold" id="imuRateDetected">—</div>
+                        </div>
+                        <div id="imuRateBoardRows" class="d-none">
+                            <div class="mb-2 row">
+                                <label class="col-sm-6 col-form-label col-form-label-sm" data-i18n="imurate.board_loop">Uygulanan jiroskop</label>
+                                <div class="col-sm-6 col-form-label col-form-label-sm" id="imuRateBoardLoop">—</div>
+                            </div>
+                            <div class="mb-2 row">
+                                <label class="col-sm-6 col-form-label col-form-label-sm" data-i18n="imurate.board_max">Bu ayarla azami</label>
+                                <div class="col-sm-6 col-form-label col-form-label-sm" id="imuRateBoardMax">—</div>
+                            </div>
+                            <div class="mb-2 row">
+                                <label class="col-sm-6 col-form-label col-form-label-sm" data-i18n="imurate.board_chip">Çip çıkış hızı</label>
+                                <div class="col-sm-6 col-form-label col-form-label-sm" id="imuRateBoardChip">—</div>
+                            </div>
+                            <div class="mb-2 row">
+                                <label class="col-sm-6 col-form-label col-form-label-sm" data-i18n="imurate.board_pid">Uygulanan PID</label>
+                                <div class="col-sm-6 col-form-label col-form-label-sm" id="imuRateBoardPid">—</div>
+                            </div>
+                        </div>
+
+                    <!-- IMU / hat bilinmiyor -->
+                    <div id="imuRateNeedHw" class="alert alert-dark py-2 px-3 small mb-0 mt-2">
+                        <strong data-i18n="imurate.need_hw_title">IMU ve Bağlantı Bilinmiyor:</strong>
+                        <ol class="mb-0 ps-3 mt-1">
+                            <li data-i18n="imurate.need_hw_1">Kart bağlı değil ya da açılışta IMU bulunamadı.</li>
+                            <li><span data-i18n="imurate.need_hw_2">Donanım sayfasında IMU'nun bağlantısını (I2C pinleri ya da SPI pinleri) ayarlayın, kaydedip kartı yeniden başlatın.</span>
+                                <a href="#" class="ms-1" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a></li>
+                        </ol>
+                    </div>
+
+                    <!-- LSM6DSM: hız kapısı yok -->
+                    <div id="imuRateLsm" class="alert alert-dark py-2 px-3 small mb-0 mt-2 d-none">
+                        <strong data-i18n="imurate.lsm_title">LSM6DSM:</strong>
+                        <ol class="mb-0 ps-3 mt-1">
+                            <li data-i18n="imurate.lsm_1">Deneyap Kart'ın dahili IMU'su sabit 833 Hz çıkışla çalışır.</li>
+                            <li data-i18n="imurate.lsm_2">Jiroskop / DLPF hız ayarı bu IMU'da kullanılmaz.</li>
+                        </ol>
+                    </div>
+                    </div>
+
+                    <!-- Sağ: hız seçimleri (IMU / hat biliniyorsa) -->
+                    <div class="col-md-7" id="imuRateBody">
+                        <h6 class="text-muted border-bottom border-secondary pb-1" data-i18n="imurate.sec_rate">Döngü Hızı</h6>
+                        <div id="imuRateLoading" class="small text-muted mb-2">
+                            <span class="spinner-border spinner-border-sm me-2"></span><span data-i18n="imurate.loading">Kayıtlı değerler okunuyor…</span>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-sm-4 col-form-label col-form-label-sm" for="imuRateLoop" data-i18n="imurate.loop">Jiroskop hızı (LOOP_RATE)</label>
+                            <div class="col-sm-8"><select class="form-select form-select-sm" id="imuRateLoop" onchange="imuRateOnChange(this)"></select></div>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-sm-4 col-form-label col-form-label-sm" for="imuRateDlpf" data-i18n="imurate.dlpf">Donanım filtresi (MPU_DLPF_MODE)</label>
+                            <div class="col-sm-8"><select class="form-select form-select-sm" id="imuRateDlpf" onchange="imuRateOnChange(this)"></select></div>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-sm-4 col-form-label col-form-label-sm" for="imuRatePid" data-i18n="imurate.pid">PID hızı (PID_RATE)</label>
+                            <div class="col-sm-8"><select class="form-select form-select-sm" id="imuRatePid" onchange="imuRateOnChange(this)"></select></div>
+                        </div>
+                        <button type="button" class="btn btn-warning btn-sm" id="imuRateSave" onclick="imuRateSave()" disabled>
+                            <i class="bi bi-save2 me-2"></i><span data-i18n="imurate.save">Hız Ayarlarını Kaydet</span>
+                        </button>
+                        <button type="button" id="imuRateFixDlpf" class="btn btn-sm btn-outline-warning ms-2 d-none" onclick="imuRateFixDlpf()" data-i18n="imurate.fix_dlpf">DLPF'i 0 yap</button>
+                    </div>
+                    </div>
+
+                    <!-- Kutular: Flaperon Droop açıklamasıyla aynı biçim (alert-dark + başlık + numaralı liste) -->
+                    <div id="imuRateSaved" class="d-none"></div>
+                    <div id="imuRateErrors" class="d-none"></div>
+                    <div id="imuRateWarnings" class="d-none"></div>
+                        <div class="alert alert-dark py-2 px-3 small mb-0 mt-2">
+                            <strong data-i18n="imurate.note_title">Döngü Hızı Ayarları:</strong>
+                            <ol class="mb-0 ps-3 mt-1">
+                                <li data-i18n="imurate.note_1">I2C'de jiroskop hızı en fazla 2000 Hz, SPI'da 4000 Hz olabilir.</li>
+                                <li data-i18n="imurate.note_2">1000 Hz üstü yalnızca DLPF 0 ile çalışır (DLPF 1-6'da çipin iç hızı 1 kHz).</li>
+                                <li data-i18n="imurate.note_3">PID hızı jiroskop hızını aşamaz.</li>
+                                <li data-i18n="imurate.note_4">Hızlar kart yeniden başlatılınca uygulanır. Açılışta ölçülen okuma süresi yetmezse kart hızı kendiliğinden düşürür; uygulanan hız "Algılanan IMU" bölümünde görünür.</li>
+                                <li data-i18n="imurate.note_5">Bu sekme kendi düğmesiyle kaydedilir; "Tercihleri Kaydet" bu ayarları kaydetmez.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- ==================== 4. DONANIM, SENSÖR & FİLTRELER ==================== -->
             <div id="adv-tab-4" class="adv-tab-pane">
                 <div class="panel4 mode-cat-assist">
@@ -3034,11 +3122,6 @@ function toggleBatCalc(bodyId, btn) {
 </script>
 
 <div id="osd" class="page">
-    <div class="hw-moved-note mb-3">
-    <i class="bi bi-motherboard me-1"></i>
-    <span data-i18n="hardware.moved_note">Bağlantı pinleri artık Donanım sayfasında.</span>
-    <a href="#" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a>
-  </div>
     <div class="panel mb-4">
         <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
             <div>
