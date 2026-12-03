@@ -29,6 +29,17 @@ let imuRateValues = {};          // kartın kayıtlı değerleri {LOOP_RATE, MPU
 let imuRateSaveQueue = [];       // sırayla yazılacak [ad, değer]
 let imuRateSaveTimer = null;
 let imuRateSaving = false;
+let imuRateReqTimer = null;      // kayıtlı değer isteği: gecikme / yeniden deneme zamanlayıcısı
+let imuRateReqTries = 0;
+
+// Firmware bekleyen komutu TEK bayrakta tutar: aynı anda gelen iki komuttan
+// yalnızca sonuncusu işlenir (GOREVLER.md B59). init_status gelince configurator
+// sayfa verilerini ~1,6 sn boyunca art arda istiyor; param_list bunlarla
+// çakışırsa sessizce kaybolur ve sekme "okunuyor"da kalırdı. Bu yüzden istek
+// o seri bittikten sonra gönderilir ve yanıt gelmezse yeniden denenir.
+const IMU_RATE_REQ_AFTER_INIT_MS = 2000;
+const IMU_RATE_REQ_RETRY_MS      = 3000;
+const IMU_RATE_REQ_MAX_TRIES     = 3;
 
 function _irT(key, fb, vars) {
     return (typeof _vT === 'function') ? _vT('imurate.' + key, fb, vars) : fb;
@@ -286,6 +297,32 @@ function imuRateSaveDone(success) {
     imuRateRender();
 }
 
+function imuRateHaveValues() {
+    return IMU_RATE_PARAMS.every(n => typeof imuRateValues[n] === 'number');
+}
+
+function imuRateStopRequest() {
+    clearTimeout(imuRateReqTimer);
+    imuRateReqTimer = null;
+}
+
+/** Kayıtlı değerleri ister; gelmezse IMU_RATE_REQ_MAX_TRIES kez yeniden dener. */
+function imuRateRequestValues(delayMs) {
+    imuRateStopRequest();
+    imuRateReqTries = 0;
+    const attempt = () => {
+        imuRateReqTimer = null;
+        if (imuRateHaveValues() || !imuRateDetected()) return;
+        if (typeof isConnected !== 'undefined' && !isConnected) return;
+        if (imuRateReqTries >= IMU_RATE_REQ_MAX_TRIES || typeof requestParamList !== 'function') return;
+        imuRateReqTries++;
+        requestParamList();
+        imuRateReqTimer = setTimeout(attempt, IMU_RATE_REQ_RETRY_MS);
+    };
+    if (delayMs > 0) imuRateReqTimer = setTimeout(attempt, delayMs);
+    else attempt();
+}
+
 /* ---- Dış kancalar ---- */
 
 /** serial_communication.js: init_status geldiğinde */
@@ -293,14 +330,19 @@ function imuRateOnInitStatus(sensors) {
     imuRateInit = sensors || null;
     imuRateValues = {};              // yeni bağlantı: kayıtlı değerler yeniden okunur
     imuRateClearTouched();
+    imuRateStopRequest();
     const pane = _irEl('adv-tab-imu'), page = _irEl('advanced');
-    if (pane && pane.classList.contains('active') && page && page.classList.contains('active')) imuRateOnTabOpen();
-    else imuRateRender();
+    if (pane && pane.classList.contains('active') && page && page.classList.contains('active')) {
+        imuRateShowBox(_irEl('imuRateSaved'), '', []);
+        imuRateRequestValues(IMU_RATE_REQ_AFTER_INIT_MS);   // sayfa verisi isteklerinden sonra
+    }
+    imuRateRender();
 }
 
 /** parameters.js: tam param_list alındığında */
 function imuRateOnParamList(list) {
     (list || []).forEach(p => { if (IMU_RATE_PARAMS.includes(p.n)) imuRateValues[p.n] = Math.round(p.v); });
+    if (imuRateHaveValues()) imuRateStopRequest();
     if (!imuRateSaving) imuRateClearTouched();   // taze liste: kayıtlı değerler gösterilir
     imuRateRender();
 }
@@ -320,8 +362,7 @@ function imuRateOnParamSet(name, value) {
 /** Sekme açıldığında: değerler yoksa iste. */
 function imuRateOnTabOpen() {
     imuRateShowBox(_irEl('imuRateSaved'), '', []);
-    const have = IMU_RATE_PARAMS.every(n => typeof imuRateValues[n] === 'number');
-    if (!have && imuRateDetected() && typeof requestParamList === 'function') requestParamList();
+    if (!imuRateHaveValues()) imuRateRequestValues(0);
     imuRateRender();
 }
 
