@@ -746,6 +746,15 @@
              <img src="assets/icons/core01.png" alt="XFlight" width="40" height="40" class="me-2 align-text-bottom">
              <br>
     <span id="sys-hz" class="fs-4 fw-bold text-white">0</span> <small class="text-muted">Hz</small>
+              <!-- Gerçekleşen / hedef kontrol ve PID hızı, saniyede kaçırılan IMU örneği
+                   (firmware sys.ctl/ctl_tgt, sys.pid/pid_tgt, sys.ovr). ctl_tgt 0 ise
+                   (LSM6DSM / IMU yok) hız kapısı yoktur → satırlar gizli. -->
+              <div class="small text-muted mt-1" id="sys-ctl-row" style="display:none;">
+                <div><span data-i18n="sensors.ctl_rate">Kontrol</span>: <span id="sys-ctl" class="text-white">--</span>/<span id="sys-ctl-tgt">--</span> Hz</div>
+                <div id="sys-pid-row" style="display:none;">PID: <span id="sys-pid" class="text-white">--</span>/<span id="sys-pid-tgt">--</span> Hz</div>
+                <div><span data-i18n="sensors.ctl_overrun">Kaçan örnek</span>: <span id="sys-ovr">--</span><span data-i18n="sensors.per_sec">/sn</span>
+                  <i class="bi bi-info-circle ms-1" style="font-size:0.7rem;" data-i18n-title="sensors.ctl_overrun_hint" title="Kontrol döngüsünün yakalayamadığı IMU örneği (saniyede). 0 olmalı. Bu sayfanın veri akışı da kartı meşgul eder: I2C 2000 Hz'te akış açıkken saniyede birkaç kayıp beklenir."></i></div>
+              </div>
             </div>
           </div>
           <div class="col-md-3 col-6">

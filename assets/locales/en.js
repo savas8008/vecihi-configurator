@@ -138,7 +138,9 @@ window.VECIHI_LOCALE_EN = {
     "temperature": "TEMPERATURE",
     "free_ram": "FREE RAM",
     "ctl_rate": "Control",
-    "ctl_overrun": "Overrun",
+    "ctl_overrun": "Missed samples",
+    "ctl_overrun_hint": "IMU samples the control loop could not catch (per second). Should be 0. This page's data stream also keeps the board busy: at I2C 2000 Hz a few misses per second are expected while it is open.",
+    "per_sec": "/s",
     "ovr_src": "Source",
     "ovr_src_off": "loop profile off (Flight Log → Enable loop profile)",
     "ovr_src_none": "none"

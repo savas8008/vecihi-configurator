@@ -138,7 +138,9 @@ window.VECIHI_LOCALE_TR = {
     "temperature": "SICAKLIK",
     "free_ram": "BOŞ RAM",
     "ctl_rate": "Kontrol",
-    "ctl_overrun": "Taşma",
+    "ctl_overrun": "Kaçan örnek",
+    "ctl_overrun_hint": "Kontrol döngüsünün yakalayamadığı IMU örneği (saniyede). 0 olmalı. Bu sayfanın veri akışı da kartı meşgul eder: I2C 2000 Hz'te akış açıkken saniyede birkaç kayıp beklenir.",
+    "per_sec": "/sn",
     "ovr_src": "Kaynak",
     "ovr_src_off": "döngü profili kapalı (Uçuş Kaydı → Döngü profilini aç)",
     "ovr_src_none": "yok"
