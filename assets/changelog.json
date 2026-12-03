@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-03",
+    "items": [
+      "İvme sıçrama koruması 2000/4000 Hz jiroskop hızında da çalışıyor: ivme çipte 1000 Hz'te yenilendiği için jiroskop daha hızlı okunduğunda aynı ivme örneği art arda 2-4 kez işleniyor ve 3 örnekli medyan, tek örneklik bir sıçramayı çoğunluk sayıp geçiriyordu. Artık ivme zinciri (makullük kontrolü + medyan) yalnızca yeni ivme örneğinde ilerliyor; aradaki turlarda son değer tutuluyor. Ölçüldü (ESP32 + MPU6050, I2C 2000 Hz): enjekte edilen 5,9 g'lik sıçrama önce 1 ms boyunca Mahony ve irtifa tahminine geçiyordu, artık tamamen bastırılıyor. 1000 Hz ve altı, LSM6DSM ve simülatörde davranış değişmedi (SITL çıktıları birebir aynı). ESP32-S3 + SPI 4000 Hz'te de ölçüldü: önceki kod sıçramayı 5 denemenin 5'inde 1-2 ms geçiriyordu, yeni kod 10 denemenin hiçbirinde geçirmedi. Kalan küçük risk: çipin gerçek ivme hızı 1000 Hz'in biraz altında (~970 Hz) olduğu için kabul edilen ivme okumalarının ~%3'ü bir önceki örneğin tekrarı; o örnek bozuksa sıçrama nadiren geçebilir (eskiden her örnekte oluyordu)",
+      "Sensörler → MCU kartına kontrol ve PID hızı göstergesi geri geldi: CORE 1 döngü hızının altında gerçekleşen / hedef kontrol hızı, PID hızı ve saniyede kaçırılan IMU örneği görünür. Hız hedefin %98'inin altına düşerse ya da örnek kaçarsa sarı yanar. Veriler kart tarafından zaten gönderiliyordu, firmware değişmedi. LSM6DSM'li kartlarda (hız kapısı yok) satırlar gizli",
+      "Tercihler → IMU & Döngü Hızı sekmesi açıkken karta bağlanınca 'Kayıtlı değerler okunuyor' yazısı dönüp duruyordu (özellikle ESP32-S3'te, çünkü bağlanınca kart yeniden başlıyor). Neden: kart aynı anda gelen iki komuttan yalnızca sonuncusunu işliyor ve değer isteği, açılıştaki sayfa veri istekleriyle çakışıp kayboluyordu. Artık istek bu isteklerden sonra gönderiliyor, yanıt gelmezse 3 kez yeniden deneniyor"
+    ]
+  },
+  {
     "date": "2026-12-02",
     "items": [
       "I2C'deki barometre (BMP180 ve BMP280/BME280) artık beklemesiz okunuyor: işlemci baro ile I2C hattı arasındaki aktarımın bitmesini beklemiyor, IMU okumaları gecikmiyor. Ölçüldü (ESP32 + MPU6050 + BMP180, 1000 Hz): baronun döngüde tek seferde aldığı süre ~750 µs'den ~260 µs'ye indi, baro örnekleme hızı aynı (~19/sn). Aynı hattaki pitot da bu işle çakışmayacak şekilde güncellendi. SPI'daki baro ve LSM6DSM'li kartlarda davranış değişmedi",
