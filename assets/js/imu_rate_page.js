@@ -10,7 +10,8 @@
  *   - SPI : jiroskop en fazla 4000 Hz.
  *   - 1000 Hz üstü yalnızca DLPF 0 ile (DLPF 1-5'da çipin iç hızı 1 kHz).
  *   - PID hızı jiroskop hızını aşamaz.
- *   - LSM6DSM: hız kapısı yok (sabit ODR), ayar gösterilmez.
+ *   - LSM6DSM: 500/1000 Hz, otomatik 1000; çipin jiroskop bandı en dar 173 Hz.
+ *     Eski firmware'de hız kapısı yok (loop_rate 0) → ayar gösterilmez.
  *
  * IMU / hat bilinmiyorsa (bağlı değil, IMU bulunamadı) kullanıcı Donanım
  * sayfasına yönlendirilir. Değerler param_list'ten okunur, PARAM_SET ile tek
@@ -53,19 +54,21 @@ function imuRateDetected() {
     if (!s || !s.gyro || !s.imu || s.imu === 'YOK') return null;
     const name = String(s.imu);
     const chip = name.split(' (')[0];
-    const lsm  = /^LSM6DSM/i.test(name);
+    const isLsm = /^LSM6DSM/i.test(name);
+    const lsm  = isLsm && !s.loop_rate;   // eski firmware: sabit hız desteği yok
     const spi  = !!s.imu_spi;
     return {
-        name, chip, lsm, spi,
-        bus: lsm ? 'I2C' : (spi ? 'SPI' : 'I2C'),
-        maxLoop: spi ? 4000 : 2000,
-        autoLoop: spi ? 1000 : 500,
+        name, chip, lsm, isLsm, spi,
+        bus: spi ? 'SPI' : 'I2C',
+        maxLoop: spi ? 4000 : (isLsm ? 1000 : 2000),
+        autoLoop: (spi || isLsm) ? 1000 : 500,
         is6500: /MPU(6500|9250|9255|6515)/.test(chip)
     };
 }
 
 /** DLPF modunun jiroskop bandı (veri sayfası), çipe göre. */
 function imuRateDlpfLabel(mode, d) {
+    if (d && d.isLsm) return `${mode} — ~${mode === 0 ? 237 : 173} Hz`;
     const g6050 = [256, 188, 98, 42, 20, 10, 5];
     const g6500 = [250, 184, 92, 41, 20, 10, 5];
     const hz = (d && d.is6500 ? g6500 : g6050)[mode];
@@ -93,10 +96,13 @@ function imuRateValidate(loop, dlpf, pid, d) {
         errors.push(_irT('err_pid', 'PID hızı ({pid} Hz) jiroskop hızını ({loop} Hz) aşamaz.',
                          { pid: pid, loop: L }));
     }
-    if (dlpf === 0) {
+    if (dlpf === 0 && !d.isLsm) {
         warnings.push(d.is6500 || d.spi
             ? _irT('warn_dlpf0_6500', 'DLPF 0: jiroskobun donanım filtresi ~250 Hz\'e açılır; titreşimi yazılım filtresi (Gyro LPF) süzer.')
             : _irT('warn_dlpf0_6050', 'DLPF 0: MPU6050\'de jiroskop VE ivmenin donanım filtresi ~256-260 Hz\'e açılır; titreşimi yazılım filtreleri süzer.'));
+    }
+    if (d.isLsm) {
+        warnings.push(_irT('warn_lsm', 'LSM6DSM: donanım filtresinin iki kademesi var (0: ~237 Hz, 1-5: ~173 Hz). Daha dar filtreleme yazılımdan yapılır (Gyro LPF).'));
     }
     if (!d.spi && L === 2000) {
         warnings.push(_irT('warn_i2c2000', 'I2C 2000 Hz: hattın ~%62\'si IMU okumasına gider; configurator akışı açıkken taşma sayacı yükselebilir.'));

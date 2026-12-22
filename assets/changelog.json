@@ -2,7 +2,8 @@
   {
     "date": "2026-12-22",
     "items": [
-      "Dinamik notch filtresi (varsayılan kapalı, henüz uçuşta denenmedi): motor titreşiminin frekansını jiroskoptan kendisi bulup yalnızca onu keser, titreşim yoksa devreye girmez. Gazdan devir tahmin eden ve düzgün çalışmayan eski RPM filtresi ve ayarları kaldırıldı. Ayarlar Gelişmiş sayfasında (aç/kapat, en düşük frekans, Q); bulunan frekanslar Sensörler → MCU kartında görünür. LSM6DSM'li Deneyap Kart'ta henüz çalışmaz",
+      "Deneyap Kart ve Deneyap Kart v2'nin dahili IMU'su (LSM6DSM) artık sabit hızda okunuyor: otomatik 1000 Hz, istenirse 500 Hz (kartta henüz denenmedi). Okuma sırasında işlemci beklemiyor, donanım filtresi ayara bağlandı (173 / 237 Hz) ve dinamik notch bu kartta da kullanılabiliyor. Ayarlar Tercihler → IMU & Döngü Hızı sekmesinde",
+      "Dinamik notch filtresi (varsayılan kapalı, henüz uçuşta denenmedi): motor titreşiminin frekansını jiroskoptan kendisi bulup yalnızca onu keser, titreşim yoksa devreye girmez. Gazdan devir tahmin eden ve düzgün çalışmayan eski RPM filtresi ve ayarları kaldırıldı. Ayarlar Gelişmiş sayfasında (aç/kapat, en düşük frekans, Q); bulunan frekanslar Sensörler → MCU kartında görünür",
       "ESP32-S3'te uçuş kaydı artık PSRAM'e yazılıyor: uçuşta dahili belleğe hiç yazılmadığı için kayıt kontrol döngüsünü durdurmaz. Kayıt disarm'dan 5 sn sonra dahili belleğe aktarılır; o zamana kadar gücü kesmeyin, kesilirse o uçuşun kaydı kaybolur. 16 MB'lık S3 kartlarda filtre kaydı da aynı yolla alınır",
       "Uçuş kaydına hedef açı ve hız, PID terimleri, kumanda çubukları, pil, sinyal ve uçuş başındaki tüm parametreler eklendi. Eski kayıtlar okunmaya devam eder",
       "8 MB flash'lı ESP32-S3 kartlar için ayrı firmware: Firmware sayfasında 'Kart' kutusundan 8 MB (varsayılan) ya da 16 MB seçilir. 8 MB sürümünde filtre kaydı yoktur",
