@@ -479,6 +479,17 @@
                 }
             }
 
+            // Dinamik notch: [roll1, roll2, pitch1, pitch2, yaw1, yaw2] Hz, 0 = titreşim yok
+            var notchRow = document.getElementById('sys-notch-row');
+            if (notchRow && Array.isArray(data.hw.notch_hz)) {
+                var nz = data.hw.notch_hz;
+                notchRow.classList.toggle('d-none', !nz.some(function (f) { return f > 0; }));
+                document.getElementById('sys-notch').textContent = ['R', 'P', 'Y'].map(function (ad, i) {
+                    var fs = [nz[2 * i], nz[2 * i + 1]].filter(function (f) { return f > 0; });
+                    return ad + ' ' + (fs.length ? fs.join('/') : '-');
+                }).join('  ') + ' Hz';
+            }
+
             var bar = document.getElementById('hwStatusBar');
             if (bar) bar.classList.remove('d-none');
         }

@@ -8,7 +8,7 @@
  *
  *   - I2C : jiroskop en fazla 2000 Hz (4000 hattın kapasitesini aşar).
  *   - SPI : jiroskop en fazla 4000 Hz.
- *   - 1000 Hz üstü yalnızca DLPF 0 ile (DLPF 1-6'da çipin iç hızı 1 kHz).
+ *   - 1000 Hz üstü yalnızca DLPF 0 ile (DLPF 1-5'da çipin iç hızı 1 kHz).
  *   - PID hızı jiroskop hızını aşamaz.
  *   - LSM6DSM: hız kapısı yok (sabit ODR), ayar gösterilmez.
  *
@@ -86,7 +86,7 @@ function imuRateValidate(loop, dlpf, pid, d) {
                          { bus: d.bus, max: d.maxLoop }));
     }
     if (L > 1000 && dlpf !== 0) {
-        errors.push(_irT('err_dlpf', '{hz} Hz için DLPF 0 gerekli (DLPF 1-6\'da çip en fazla 1000 Hz üretir).',
+        errors.push(_irT('err_dlpf', '{hz} Hz için DLPF 0 gerekli (DLPF 1-5\'da çip en fazla 1000 Hz üretir).',
                          { hz: L }));
     }
     if (pid > 0 && pid > L) {
@@ -182,7 +182,7 @@ function imuRateRender() {
     // Tavsiye edilen DLPF seçili jiroskop hızına bağlı: 1000 üstü 0 (zorunlu), değilse 3
     const recDlpf = L > 1000 ? 0 : IMU_RATE_REC_DLPF;
     const dlpfOpts = [];
-    for (let m = 0; m <= 6; m++) dlpfOpts.push({ v: m, t: imuRateDlpfLabel(m, d) + (m === recDlpf ? rec : '') });
+    for (let m = 0; m <= 5; m++) dlpfOpts.push({ v: m, t: imuRateDlpfLabel(m, d) + (m === recDlpf ? rec : '') });
     imuRateFillSelect(dlpfSel, dlpfOpts, dlpf);
 
     const pidOpts = [{ v: 0, t: _irT('auto_pid', 'Otomatik ({hz} Hz)', { hz: imuRateEffPid(0, L) }) + rec }];

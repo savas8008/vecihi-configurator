@@ -20,9 +20,14 @@ const BB_REC_SESSION = 0x01;
 const BB_REC_SLOW    = 0x02;
 const BB_REC_FAST     = 0x03;
 const BB_REC_EVENT    = 0x04;
+const BB_REC_PARAM    = 0x05;
 
+// v3 kaydı: SLOW'un ilk 70 baytı eskiyle aynı, 43 bayt eklendi. FAST yeniden
+// düzenlendi (µs damga, sıra no, hedef hız). Eski kayıtlar okunmaya devam eder.
 const BB_SLOW_LEN = 70;
+const BB_SLOW3_LEN = 113;
 const BB_FAST_LEN = 30;
+const BB_FAST3_LEN = 38;
 const BB_SESSION_LEN = 12;
 
 // src/flight_modes.h — enum sırası birebir aynı olmalı
@@ -40,8 +45,18 @@ const BB_SLOW_COLS = [
     'sats', 'gps_fix3d', 'gps_safe', 'mode', 'mode_adi', 'armed', 'flying',
     'throttle_us', 'servo1_us', 'servo2_us', 'servo3_us', 'servo4_us',
     'dt_min_us', 'dt_avg_us', 'dt_max_us',
-    'notch_reject', 'gyro_spike', 'accel_clip', 'log_drop', 'despike'
+    'notch_reject', 'gyro_spike', 'accel_clip', 'log_drop', 'despike',
+    // v3 — eski kayıtta boş
+    'tgt_roll_deg', 'tgt_pitch_deg',
+    'rate_tgt_x', 'rate_tgt_y', 'rate_tgt_z',
+    'pd_roll', 'pd_pitch', 'pd_yaw', 'i_roll', 'i_pitch', 'i_yaw',
+    'ff_roll', 'ff_pitch', 'ff_yaw',
+    'rc_roll', 'rc_pitch', 'rc_thr', 'rc_yaw',
+    'vbat_v', 'current_a', 'rssi_pct', 'lq_pct',
+    'rf_fs_stage', 'rc_failsafe', 'rx_active'
 ];
+const BB_SLOW_EXT = 37;      // v3 sütunlarının ilk indeksi
+const BB_SLOW_EXT_N = 25;
 
 const BB_FAST_COLS = [
     't_ms',
@@ -49,7 +64,8 @@ const BB_FAST_COLS = [
     'notch_gx', 'notch_gy', 'notch_gz',
     'lpf_gx', 'lpf_gy', 'lpf_gz',
     'acc_x_g', 'acc_y_g', 'acc_z_g',
-    'throttle_us'
+    'throttle_us',
+    'rate_tgt_x', 'rate_tgt_y', 'rate_tgt_z', 'seq'
 ];
 
 const Blackbox = {
@@ -92,9 +108,26 @@ const Blackbox = {
         // Silme yanıtı: cihaz gerçekten sildi mi, kaç KB kaldı. Satırı yutmuyoruz
         // (false döner) — normal durum işleyicisi de görsün.
         if (!this.capturing && line.indexOf('"command":"clear"') >= 0) {
+            if (line.indexOf('"error"') >= 0) {
+                const e = line.match(/"message"\s*:\s*"([^"]*)"/);
+                this._setStatus(this._fmt('erase_failed', 'Kayıt SİLİNEMEDİ: {m}',
+                                          { m: e ? e[1] : '?' }), 'error');
+                return false;
+            }
             const m = line.match(/"used_kb"\s*:\s*(\d+)/);
             this._setStatus(this._fmt('erase_done', 'Silindi. Cihazda {n} KB kayıt kaldı.',
                                       { n: m ? m[1] : 0 }), 'success');
+            return false;
+        }
+        if (!this.capturing && line.indexOf('"command":"dump"') >= 0 && line.indexOf('"error"') >= 0) {
+            const e = line.match(/"message"\s*:\s*"([^"]*)"/);
+            this._setStatus(e ? e[1] : '?', 'error');
+            return false;
+        }
+        if (!this.capturing && line.indexOf('"command":"bb_fast"') >= 0 && line.indexOf('"error"') >= 0) {
+            const e = line.match(/"message"\s*:\s*"([^"]*)"/);
+            this._fastLock = (e && e[1]) || 'no_sd';
+            this._showFastLocked();
             return false;
         }
         if (line.indexOf('BEGIN BLACKBOX DUMP') >= 0) {
@@ -158,10 +191,33 @@ const Blackbox = {
     // ------------------------------------------------------------------
     // Çözücü
     // ------------------------------------------------------------------
+    // v3 SLOW ek alanları (o: gövde başı). Eski kayıtta boş dizi elemanları.
+    _slowExt(dv, bytes, o, len) {
+        if (len < BB_SLOW3_LEN) return new Array(BB_SLOW_EXT_N).fill('');
+        const p = o + BB_SLOW_LEN, out = [];
+        for (let k = 0; k < 2; k++) {
+            const v = dv.getInt16(p + k * 2, true);
+            out.push(v === -32768 ? '' : v / 100);      // açı modu değil → hedef yok
+        }
+        for (let k = 0; k < 12; k++) out.push(dv.getInt16(p + 4 + k * 2, true) / 10);
+        for (let k = 0; k < 4; k++)  out.push(dv.getUint16(p + 28 + k * 2, true));
+        out.push(dv.getUint16(p + 36, true) / 100, dv.getUint16(p + 38, true) / 10,
+                 bytes[p + 40], bytes[p + 41]);
+        const f = bytes[p + 42];
+        out.push(f & 3, (f >> 2) & 1, (f >> 3) & 1);
+        return out;
+    },
+
+    // 32 bit micros() ~71 dakikada taşar; oturumun millis() değeriyle açılır.
+    _usToMs(us, baseMs) {
+        const wrap = 4294967.296, ms = us / 1000;
+        return Math.round((ms + Math.max(0, Math.round((baseMs - ms) / wrap)) * wrap) * 1000) / 1000;
+    },
+
     decode(bytes) {
         const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        const slow = [], fast = [], events = [], sessions = [];
-        let bad = 0, i = 0;
+        const slow = [], fast = [], events = [], sessions = [], params = [];
+        let bad = 0, i = 0, baseMs = 0;
         const n = bytes.length;
 
         while (i + 3 <= n) {
@@ -177,7 +233,7 @@ const Blackbox = {
             const o    = i + 3;
             if (o + len > n) break;   // yarım kayıt: kayıt aniden kesilmiş
 
-            if (type === BB_REC_SLOW && len === BB_SLOW_LEN) {
+            if (type === BB_REC_SLOW && len >= BB_SLOW_LEN) {
                 const gpsF = bytes[o + 41], stF = bytes[o + 43], mode = bytes[o + 42];
                 slow.push([
                     dv.getUint32(o, true),
@@ -203,7 +259,20 @@ const Blackbox = {
                     dv.getUint16(o + 60, true), dv.getUint16(o + 62, true),
                     dv.getUint16(o + 64, true), dv.getUint16(o + 66, true),
                     dv.getUint16(o + 68, true)
-                ]);
+                ].concat(this._slowExt(dv, bytes, o, len)));
+            } else if (type === BB_REC_FAST && len === BB_FAST3_LEN) {
+                const row = [this._usToMs(dv.getUint32(o, true), baseMs)];
+                for (let k = 0; k < 9; k++) row.push(dv.getInt16(o + 6 + k * 2, true) / 10);
+                for (let k = 9; k < 12; k++) row.push(dv.getInt16(o + 6 + k * 2, true) / 1000);
+                row.push(dv.getUint16(o + 30, true));
+                for (let k = 0; k < 3; k++) row.push(dv.getInt16(o + 32 + k * 2, true) / 10);
+                row.push(dv.getUint16(o + 4, true));
+                fast.push(row);
+            } else if (type === BB_REC_PARAM && len > 4) {
+                let name = '';
+                for (let k = 4; k < len; k++) name += String.fromCharCode(bytes[o + k]);
+                params.push([sessions.length, name,
+                             parseFloat(dv.getFloat32(o, true).toPrecision(7))]);
             } else if (type === BB_REC_FAST && len === BB_FAST_LEN) {
                 fast.push([
                     dv.getUint32(o, true),
@@ -215,7 +284,7 @@ const Blackbox = {
                     dv.getInt16(o + 20, true) / 10,
                     dv.getInt16(o + 22, true) / 1000, dv.getInt16(o + 24, true) / 1000,
                     dv.getInt16(o + 26, true) / 1000,
-                    dv.getUint16(o + 28, true)
+                    dv.getUint16(o + 28, true), '', '', '', ''
                 ]);
             } else if (type === BB_REC_EVENT && len >= 4) {
                 let txt = '';
@@ -226,14 +295,33 @@ const Blackbox = {
                     t_ms: dv.getUint32(o, true),
                     version: dv.getUint16(o + 4, true),
                     slow_hz: dv.getUint16(o + 6, true),
-                    fast_div: dv.getUint16(o + 8, true)
+                    fast_div: dv.getUint16(o + 8, true),
+                    pid_hz: dv.getUint16(o + 10, true)
                 });
+                baseMs = dv.getUint32(o, true);
             } else {
                 bad++;
             }
             i = o + len;
         }
-        return { slow, fast, events, sessions, bad };
+        return { slow, fast, events, sessions, params, bad };
+    },
+
+    // Filtre kaydındaki boşluklar: komşu aralık, ortanca aralığın 1,5 katını
+    // aşıyorsa döngü durmuş ya da örnek atlanmıştır. 0,5 sn'yi aşan aralık
+    // anahtarın kapatılıp açılmasıdır, sayılmaz.
+    _fastGaps(fast) {
+        if (fast.length < 10 || fast[0][17] === '') return null;
+        const d = [];
+        for (let k = 1; k < fast.length; k++) {
+            const dt = fast[k][0] - fast[k - 1][0];
+            if (dt > 0 && dt < 500) d.push(dt);
+        }
+        if (!d.length) return null;
+        const med = d.slice().sort((a, b) => a - b)[d.length >> 1];
+        let n = 0, max = 0;
+        for (const x of d) { if (x > med * 1.5) n++; if (x > max) max = x; }
+        return { n, max, med };
     },
 
     // ------------------------------------------------------------------
@@ -310,6 +398,17 @@ const Blackbox = {
             pst.className = 'small ' + (prof ? 'text-info' : 'text-muted');
         }
 
+        // Kilit nedeni: no_sd | no_psram | no_partition (eski firmware'de alan yok → kilitsiz)
+        const lk = line.match(/"fast_lock"\s*:\s*"([a-z_]*)"/);
+        this._fastLock  = lk ? lk[1] : '';
+        this._fastPsram = /"fast_psram"\s*:\s*true/.test(line);
+        const s3 = document.getElementById('bbFastS3Box');
+        if (s3) s3.style.display = this._fastPsram ? 'block' : 'none';
+        const chm = line.match(/"fast_ch"\s*:\s*(\d+)/);
+        const chs = document.getElementById('bbFastCh');
+        if (chs && chm) chs.value = chm[1];
+        this._showFastState(line);
+
         const div = fast ? (dm ? parseInt(dm[1], 10) : 1) : 0;
         const sel = document.getElementById('bbFastDiv');
         if (sel && [...sel.options].some(o => parseInt(o.value, 10) === div)) {
@@ -327,6 +426,26 @@ const Blackbox = {
             this._setStatus(this._fmt('status_device', 'Cihazda {u} / {t} KB dolu.',
                                       { u: um[1], t: tm[1] }), en ? 'info' : 'warning');
         }
+
+        // S3: uçuş kaydı PSRAM'de, henüz flash'a aktarılmadı
+        const pend = line.match(/"pending_kb"\s*:\s*(\d+)/);
+        if (pend && parseInt(pend[1], 10) > 0) {
+            this._setStatus(this._fmt('status_pending',
+                '{n} KB kayıt henüz flash\'a aktarılmadı. Gücü KESMEYİN.', { n: pend[1] }), 'warning');
+        }
+
+        // Kayıt açık ama tutulamıyor — uçmadan önce görülmeli (eski firmware'de alan yok)
+        const nr = line.match(/"no_record"\s*:\s*"([a-z_]+)"/);
+        if (nr) {
+            const txt = {
+                full:         this._t('norec_full', 'KAYIT TUTULMAYACAK: alan dolu. Logu okuyup silin.'),
+                auto_off:     this._t('norec_auto_off', 'KAYIT TUTULMAYACAK: flash yavaşladığı için kayıt kendini kapattı. Kartı yeniden başlatın.'),
+                write_error:  this._t('norec_error', 'KAYIT TUTULAMADI: flash yazma hatası.'),
+                no_psram:     this._t('norec_psram', 'KAYIT TUTULMAYACAK: kartta PSRAM bulunamadı.'),
+                no_partition: this._t('norec_partition', 'KAYIT TUTULMAYACAK: kayıt alanı bulunamadı.')
+            }[nr[1]];
+            if (txt) this._setStatus(txt + (um && tm ? ` (${um[1]} / ${tm[1]} KB)` : ''), 'error');
+        }
     },
 
     // Ana anahtar. Firmware: "bb_enable <0|1>"
@@ -335,7 +454,10 @@ const Blackbox = {
         if (!cb || typeof sendCommand !== 'function') return;
         sendCommand('bb_enable ' + (cb.checked ? 1 : 0));
         this._setStatus(cb.checked
-            ? this._t('enable_on',  'Uçuş kaydı açıldı. Ayar karta kaydedildi.')
+            ? this._t('enable_on',  'Uçuş kaydı açıldı. Ayar karta kaydedildi.') + ' ' +
+              (this._fastPsram
+                ? this._t('enable_note_s3', 'Kayıt uçuşta PSRAM\'de tutulur, döngü duraklamaz. İnip disarm edince flash\'a aktarılır; ondan önce güç kesilirse (kırım dahil) o uçuşun kaydı kaybolur.')
+                : this._t('enable_note_esp32', 'Uçuş kaydı açıkken döngü saniyede yaklaşık 4-5 kez, toplam ~2,5 ms duraklar. Bunun kırıma neden olması beklenmez, kontrol kalitesini çok az düşürebilir.'))
             : this._t('enable_off', 'Uçuş kaydı kapatıldı — uçuşta hiçbir şey yazılmayacak.'),
             cb.checked ? 'success' : 'warning');
     },
@@ -359,13 +481,54 @@ const Blackbox = {
         if (typeof sendCommand === 'function') sendCommand('bb_status');
     },
 
+    // Açma isteği kilide takıldı: seçimi geri al, nedenini göster.
+    _showFastLocked() {
+        const sel = document.getElementById('bbFastDiv');
+        if (sel) sel.value = '0';
+        const el = document.getElementById('bbFastStatus');
+        if (el) {
+            const txt = {
+                no_psram: this._t('fast_no_psram', 'Filtre kaydı AÇILMADI: kartta PSRAM bulunamadı.'),
+                no_partition: this._t('fast_no_partition', 'Filtre kaydı AÇILMADI: kartta filtre kaydı alanı yok. Kart 16 MB flash\'lıysa Firmware sayfasından "ESP32-S3, 16 MB flash" sürümünü yükleyin; 8 MB flash\'lı kartta filtre kaydı kullanılamaz.')
+            }[this._fastLock];
+            el.textContent = txt || this._t('fast_locked', 'Filtre kaydı AÇILMADI: SD kart yok. Bu kartta dahili belleğe filtre kaydı yazmak uçuş döngüsünü sık sık durdurur ve kayıt alanını saniyeler içinde bitirir.');
+            el.className = 'small mt-2 text-danger';
+        }
+    },
+
+    // S3: PSRAM kaydının / flash aktarımının durumu
+    _showFastState(line) {
+        const el = document.getElementById('bbFastState');
+        const st = line.match(/"fast_state"\s*:\s*"([a-z]+)"/);
+        if (!el || !st) return;
+        const kb = line.match(/"fast_saved_kb"\s*:\s*(\d+)/);
+        const m = {
+            idle:      ['text-muted',   this._t('fst_idle', 'Cihazda filtre kaydı yok.')],
+            recording: ['text-info',    this._t('fst_recording', 'Kaydediyor...')],
+            full:      ['text-warning', this._t('fst_full', 'Kayıt doldu, disarm olunca aktarılacak.')],
+            waiting:   ['text-warning', this._t('fst_waiting', 'Aktarım bekliyor. Gücü KESMEYİN.')],
+            saving:    ['text-warning', this._t('fst_saving', 'Flash\'a aktarılıyor. Gücü KESMEYİN.')],
+            saved:     ['text-success', this._fmt('fst_saved', 'Cihazda {n} KB filtre kaydı var.', { n: kb ? kb[1] : 0 })],
+            error:     ['text-danger',  this._t('fst_error', 'Flash\'a aktarılamadı. Gücü kesmeden "Logu Oku" ile alın.')]
+        }[st[1]];
+        if (m) { el.className = 'small mt-1 ' + m[0]; el.textContent = m[1]; }
+    },
+
     // FAST (filtre ayarı) kaydını aç/kapat. Firmware: "bb_fast <bolen>"
     applyFast() {
         const sel = document.getElementById('bbFastDiv');
         if (!sel || typeof sendCommand !== 'function') return;
         const div = parseInt(sel.value, 10) || 0;
-        sendCommand('bb_fast ' + div);
+        if (div > 0 && this._fastLock) { this._showFastLocked(); return; }
+        const chs = document.getElementById('bbFastCh');
+        const ch = this._fastPsram && chs ? (parseInt(chs.value, 10) || 0) : 0;
+        sendCommand('bb_fast ' + div + (this._fastPsram ? ' ' + ch : ''));
         const el = document.getElementById('bbFastStatus');
+        if (el && div > 0 && this._fastPsram && !ch) {
+            el.textContent = this._t('fast_need_ch', 'Kumanda kanalı seçilmedi: kayıt BAŞLAMAZ. Bir anahtar kanalı seçip tekrar Uygula\'ya basın.');
+            el.className = 'small mt-2 text-warning';
+            return;
+        }
         if (el) {
             el.textContent = div > 0
                 ? this._fmt('fast_on', 'Açık — her {n}. tur. Ayar karta kaydedildi, USB çekilince de korunur.', { n: div })
@@ -442,6 +605,10 @@ const Blackbox = {
                 '%30 üstü notch filtresini bozabilir.',
                 { min: dtMin, max: dtMax, pct: jitterPct })]);
         }
+        const gaps = this._fastGaps(d.fast);
+        if (gaps) warns.push([gaps.n ? 'warning' : 'success', this._fmt('warn_fast_gaps',
+            'Filtre kaydı: {hz} Hz, {n} boşluk, en uzun aralık {max} ms.',
+            { hz: Math.round(1000 / gaps.med), n: gaps.n, max: gaps.max.toFixed(2) })]);
         if (d.bad) warns.push(['warning', this._fmt('warn_bad',
             '{n} çözülemeyen bayt — kayıt aniden kesilmiş olabilir (kaza/güç kaybı).',
             { n: d.bad })]);
@@ -604,6 +771,48 @@ const Blackbox = {
             ds(this._t('ds_gz', 'gyro Z'), 6, '#69db7c')
         ]);
 
+        // v3 grafikleri — eski kayıtta gizli
+        const v3 = S.some(r => r[BB_SLOW_EXT + 2] !== '');
+        const vbox = document.getElementById('bbChartV3Box');
+        if (vbox) vbox.style.display = v3 ? 'block' : 'none';
+        if (v3) {
+            const E = BB_SLOW_EXT;
+            const dv3 = (label, idx, color, extra) => Object.assign({
+                label: label, data: S.map(r => r[idx] === '' ? null : r[idx]),
+                borderColor: color, backgroundColor: color, fill: false
+            }, extra || {});
+            const dash = { borderDash: [5, 3] };
+            this._line('bbChartRate', lab, [
+                dv3(this._t('ds_tgt_roll', 'roll hedef'), E + 2, '#4dabf7', dash),
+                dv3(this._t('ds_act_roll', 'roll gerçek'), 4, '#4dabf7'),
+                dv3(this._t('ds_tgt_pitch', 'pitch hedef'), E + 3, '#ffa94d', dash),
+                dv3(this._t('ds_act_pitch', 'pitch gerçek'), 5, '#ffa94d')
+            ]);
+            this._line('bbChartPid', lab, [
+                dv3('roll P+D', E + 5, '#4dabf7'), dv3('roll I', E + 8, '#69db7c'),
+                dv3('roll FF', E + 11, '#da77f2'),
+                dv3('pitch P+D', E + 6, '#4dabf7', dash), dv3('pitch I', E + 9, '#69db7c', dash),
+                dv3('pitch FF', E + 12, '#da77f2', dash)
+            ]);
+            this._line('bbChartRc', lab, [
+                dv3('roll', E + 14, '#4dabf7'), dv3('pitch', E + 15, '#ffa94d'),
+                dv3(this._t('ds_thr', 'gaz'), E + 16, '#ff6b6b'), dv3('yaw', E + 17, '#69db7c')
+            ]);
+            this._line('bbChartLink', lab, [
+                dv3(this._t('ds_vbat', 'pil (V)'), E + 18, '#ffd43b', { yAxisID: 'y' }),
+                dv3('LQ %', E + 21, '#69db7c', { yAxisID: 'y1' }),
+                dv3('RSSI %', E + 20, '#868e96', { yAxisID: 'y1' })
+            ], {
+                scales: {
+                    x: { ticks: { maxTicksLimit: 12, font: { size: 9 } },
+                         grid: { color: 'rgba(255,255,255,0.06)' } },
+                    y:  { position: 'left',  ticks: { font: { size: 9 } } },
+                    y1: { position: 'right', min: 0, max: 100, ticks: { font: { size: 9 } },
+                          grid: { drawOnChartArea: false } }
+                }
+            });
+        }
+
         this._line('bbChartDt', lab, [
             ds(this._t('ds_min', 'min'), 29, '#69db7c'),
             ds(this._t('ds_avg', 'ort'), 30, '#adb5bd'),
@@ -721,6 +930,11 @@ const Blackbox = {
         if (!this.decoded) return;
         this._download('olaylar.csv',
             this._toCsv(['t_ms', 'mesaj'], this.decoded.events), 'text/csv');
+    },
+    downloadParams() {
+        if (!this.decoded) return;
+        this._download('ayarlar.csv',
+            this._toCsv(['oturum', 'ad', 'deger'], this.decoded.params), 'text/csv');
     },
     downloadRaw() {
         if (!this.raw) return;

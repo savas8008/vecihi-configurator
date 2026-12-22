@@ -1,5 +1,24 @@
 [
   {
+    "date": "2026-12-22",
+    "items": [
+      "Dinamik notch filtresi (varsayılan kapalı, henüz uçuşta denenmedi): motor titreşiminin frekansını jiroskoptan kendisi bulup yalnızca onu keser, titreşim yoksa devreye girmez. Gazdan devir tahmin eden ve düzgün çalışmayan eski RPM filtresi ve ayarları kaldırıldı. Ayarlar Gelişmiş sayfasında (aç/kapat, en düşük frekans, Q); bulunan frekanslar Sensörler → MCU kartında görünür. LSM6DSM'li Deneyap Kart'ta henüz çalışmaz",
+      "ESP32-S3'te uçuş kaydı artık PSRAM'e yazılıyor: uçuşta dahili belleğe hiç yazılmadığı için kayıt kontrol döngüsünü durdurmaz. Kayıt disarm'dan 5 sn sonra dahili belleğe aktarılır; o zamana kadar gücü kesmeyin, kesilirse o uçuşun kaydı kaybolur. 16 MB'lık S3 kartlarda filtre kaydı da aynı yolla alınır",
+      "Uçuş kaydına hedef açı ve hız, PID terimleri, kumanda çubukları, pil, sinyal ve uçuş başındaki tüm parametreler eklendi. Eski kayıtlar okunmaya devam eder",
+      "8 MB flash'lı ESP32-S3 kartlar için ayrı firmware: Firmware sayfasında 'Kart' kutusundan 8 MB (varsayılan) ya da 16 MB seçilir. 8 MB sürümünde filtre kaydı yoktur",
+      "Donmuş jiroskop alarmı her döngü hızında aynı sürede (~200 ms) çalışıyor. Eskiden süre hıza göre 50-400 ms arasında değişiyordu ve DLPF 5'te kart hareketsizken yanlış alarm verebiliyordu",
+      "Klasik ESP32'de SD kart yoksa filtre kaydı artık açılamıyor: dahili belleğe bu hızda yazmak uçuş döngüsünü sık sık durduruyor ve kayıt alanını saniyeler içinde bitiriyordu. Açmak isteyince Uçuş Kaydı sayfası uyarı veriyor; önceden açık bırakılmış ayar da yok sayılıyor. SD kart desteği henüz yok. Normal uçuş kaydı etkilenmez",
+      "Uçuş kaydını silme güvenli hale geldi: silme yarıda kesilirse (güç kesintisi, reset) sonraki uçuşun kaydı artık bozulmuyor. Silme sonucu kontrol ediliyor, başarısızsa sayfa 'Silindi' yerine hatayı gösteriyor. Arm hâlindeyken kayıt okunamaz ve silinemez",
+      "Uçuş kaydı açık olduğu hâlde tutulamıyorsa (alan dolu, flash hatası) artık uyarı var: OSD sistem mesajında 'KAYIT YOK' ve nedeni, Uçuş Kaydı sayfasında kırmızı yazı. Eskiden kayıt sessizce duruyordu"
+    ]
+  },
+  {
+    "date": "2026-12-06",
+    "items": [
+      "Donanım filtresi (MPU_DLPF_MODE) 6 kapatıldı, geçerli aralık 0-5. DLPF 6 gyro bandını ~5 Hz'e düşürür (uçuş kontrolü için kabul edilemez gecikme) ve ESP32-S3 + SPI'da kontrol hızını düşürüyordu: ölçüldü, 500 Hz'de 429, 1000 Hz'de 908 adım/sn, en uzun boşluk 174 ms. Hız × DLPF × filtre taraması iki kartta (ESP32 I2C, ESP32-S3 SPI) yapıldı; DLPF 0-5 ve tüm hızlarda sorun görülmedi. Parametre üst sınırı 5'e çekildi, NVS'te kalmış 6 değeri açılışta 5'e çekilip uyarı yazılıyor; ayar sayfasındaki liste ve yardım metinleri güncellendi."
+    ]
+  },
+  {
     "date": "2026-12-03",
     "items": [
       "İvme sıçrama koruması 2000/4000 Hz jiroskop hızında da çalışıyor: ivme çipte 1000 Hz'te yenilendiği için jiroskop daha hızlı okunduğunda aynı ivme örneği art arda 2-4 kez işleniyor ve 3 örnekli medyan, tek örneklik bir sıçramayı çoğunluk sayıp geçiriyordu. Artık ivme zinciri (makullük kontrolü + medyan) yalnızca yeni ivme örneğinde ilerliyor; aradaki turlarda son değer tutuluyor. Ölçüldü (ESP32 + MPU6050, I2C 2000 Hz): enjekte edilen 5,9 g'lik sıçrama önce 1 ms boyunca Mahony ve irtifa tahminine geçiyordu, artık tamamen bastırılıyor. 1000 Hz ve altı, LSM6DSM ve simülatörde davranış değişmedi (SITL çıktıları birebir aynı). ESP32-S3 + SPI 4000 Hz'te de ölçüldü: önceki kod sıçramayı 5 denemenin 5'inde 1-2 ms geçiriyordu, yeni kod 10 denemenin hiçbirinde geçirmedi. Kalan küçük risk: çipin gerçek ivme hızı 1000 Hz'in biraz altında (~970 Hz) olduğu için kabul edilen ivme okumalarının ~%3'ü bir önceki örneğin tekrarı; o örnek bozuksa sıçrama nadiren geçebilir (eskiden her örnekte oluyordu)",
