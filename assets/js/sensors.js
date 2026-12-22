@@ -479,6 +479,17 @@
                 }
             }
 
+            // Dinamik notch: [roll1, roll2, pitch1, pitch2, yaw1, yaw2] Hz, 0 = titreşim yok
+            var notchRow = document.getElementById('sys-notch-row');
+            if (notchRow && Array.isArray(data.hw.notch_hz)) {
+                var nz = data.hw.notch_hz;
+                notchRow.classList.toggle('d-none', !nz.some(function (f) { return f > 0; }));
+                document.getElementById('sys-notch').textContent = ['R', 'P', 'Y'].map(function (ad, i) {
+                    var fs = [nz[2 * i], nz[2 * i + 1]].filter(function (f) { return f > 0; });
+                    return ad + ' ' + (fs.length ? fs.join('/') : '-');
+                }).join('  ') + ' Hz';
+            }
+
             var bar = document.getElementById('hwStatusBar');
             if (bar) bar.classList.remove('d-none');
         }
@@ -537,7 +548,45 @@
                 var ramKB = (data.sys.ram / 1024).toFixed(1);
                 sysRam.textContent = ramKB;
             }
+
+            updateSysRates(data.sys);
         }
+    }
+
+    // Kontrol / PID hızı ve kaçan örnek. sys.ovr açılıştan beri birikir;
+    // gösterilen değer iki paket arasındaki artışın saniyeye oranıdır.
+    var sysOvrLast = null;   // {n, t}
+    function updateSysRates(sys) {
+        var row = document.getElementById('sys-ctl-row');
+        if (!row) return;
+        if (!(sys.ctl_tgt > 0)) { row.style.display = 'none'; sysOvrLast = null; return; }
+        row.style.display = '';
+
+        var setRate = function (valId, tgtId, val, tgt) {
+            var v = document.getElementById(valId), g = document.getElementById(tgtId);
+            if (v) { v.textContent = val; v.className = (val < tgt * 0.98) ? 'text-warning' : 'text-white'; }
+            if (g) g.textContent = tgt;
+        };
+        setRate('sys-ctl', 'sys-ctl-tgt', sys.ctl || 0, sys.ctl_tgt);
+
+        var pidRow = document.getElementById('sys-pid-row');
+        if (pidRow) {
+            var hasPid = sys.pid_tgt > 0;
+            pidRow.style.display = hasPid ? '' : 'none';
+            if (hasPid) setRate('sys-pid', 'sys-pid-tgt', sys.pid || 0, sys.pid_tgt);
+        }
+
+        var ovrEl = document.getElementById('sys-ovr');
+        if (!ovrEl) return;
+        var n = sys.ovr || 0, now = performance.now();
+        // Kart yeniden başladıysa sayaç küçülür: yeni başlangıç noktası al
+        if (!sysOvrLast || n < sysOvrLast.n) { sysOvrLast = { n: n, t: now }; ovrEl.textContent = '--'; ovrEl.className = ''; return; }
+        var dt = (now - sysOvrLast.t) / 1000;
+        if (dt < 0.9) return;   // ~1 sn'lik pencere (paketler 250 ms'de bir)
+        var rate = (n - sysOvrLast.n) / dt;
+        sysOvrLast = { n: n, t: now };
+        ovrEl.textContent = rate === 0 ? '0' : (rate < 10 ? rate.toFixed(1) : Math.round(rate));
+        ovrEl.className = rate > 0 ? 'text-warning' : 'text-success';
     }
 
     // ============================================

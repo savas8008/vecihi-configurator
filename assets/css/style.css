@@ -364,15 +364,6 @@ a:hover {
 .hw-status-ok   { background: #198754; color: #fff; }
 .hw-status-warn { background: #ffc107; color: #0d1f2d; }
 .hw-status-err  { background: #dc3545; color: #fff; }
-/* Eski sayfalarda pin bölümünün yerini alan yönlendirme notu */
-.hw-moved-note {
-    font-size: 0.8rem;
-    padding: 6px 10px;
-    border: 1px dashed rgba(253, 57, 83, 0.45);
-    border-radius: var(--radius-md);
-    color: inherit;
-}
-.hw-moved-note a { margin-left: 6px; }
 /* .pin-reboot-warning ile aynı görünüm; ayrı sınıf çünkü i18n.js o sınıfın
    metin düğümlerini kendi kalıbına göre yeniden yazıyor */
 .hw-reboot-note {

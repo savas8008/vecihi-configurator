@@ -118,8 +118,30 @@ function setFlashManifestForWrapper(wrapper, manifestUrl) {
  */
 function handleFirmwareVersionChange(selectEl) {
     if (!selectEl) return;
-    const wrapper = document.getElementById(selectEl.dataset.flashWrapper);
-    setFlashManifestForWrapper(wrapper, selectEl.value);
+    updateFlashTarget(selectEl.dataset.flashWrapper);
+}
+
+/**
+ * @brief Seçili sürüm + kart tipine göre flash düğmesinin manifest'ini ayarlar.
+ *        Varsayılan S3 dosyası 8 MB sürümüdür (16 MB'lık kartta da açılır). 16 MB
+ *        sürümü 8 MB'lık kartta AÇILMAZ, bu yüzden yalnızca açıkça seçilirse yüklenir
+ *        ve o sürümde yoksa seçim varsayılana döner.
+ */
+function updateFlashTarget(wrapperId) {
+    const wrapper = document.getElementById(wrapperId);
+    const versionSel = document.querySelector(`.firmware-version-select[data-flash-wrapper="${wrapperId}"]`);
+    const boardSel = document.querySelector(`.firmware-board-select[data-flash-wrapper="${wrapperId}"]`);
+    if (!versionSel) return;
+
+    const opt = versionSel.selectedOptions[0];
+    const url16 = (opt && opt.dataset.manifestS316mb) || '';
+    if (boardSel) {
+        const opt16 = boardSel.querySelector('option[value="s3_16mb"]');
+        if (opt16) opt16.disabled = !url16;
+        if (!url16) boardSel.value = 'default';
+    }
+    const use16 = !!url16 && boardSel && boardSel.value === 's3_16mb';
+    setFlashManifestForWrapper(wrapper, use16 ? url16 : versionSel.value);
 }
 
 /**
@@ -146,11 +168,14 @@ async function loadFirmwareVersions() {
                 option.value = FIRMWARE_PUBLIC_BASE + entry.manifest;
                 option.dataset.version = entry.version;
                 option.dataset.date = entry.date || '—';
+                if (entry.manifest_s3_16mb) {
+                    option.dataset.manifestS316mb = FIRMWARE_PUBLIC_BASE + entry.manifest_s3_16mb;
+                }
                 labelFirmwareOption(option);
                 select.appendChild(option);
             });
             select.disabled = false;
-            setFlashManifestForWrapper(document.getElementById(select.dataset.flashWrapper), select.value);
+            updateFlashTarget(select.dataset.flashWrapper);
         });
     } catch (err) {
         selects.forEach(select => {

@@ -12,11 +12,10 @@
 let advancedConfig = {
     filters: {
         gyro_lpf_hz: 60,
-        rpm_filter_enabled: true,
+        dyn_notch: false,
         gyro_lpf_enabled: true,
-        rpm_min_freq: 100,
-        rpm_max_freq: 400,
-        rpm_bw_percent: 0.2
+        dyn_notch_min_hz: 50,
+        dyn_notch_q: 2
     },
     mahony: {
         kp: 2.0,
@@ -216,10 +215,9 @@ function updateAdvancedUI() {
         const f = advancedConfig.filters;
         setChk("inp_gyro_lpf_enabled", f.gyro_lpf_enabled);
         setVal("inp_gyro_lpf_hz", f.gyro_lpf_hz);
-        setChk("inp_rpm_filter_enabled", f.rpm_filter_enabled);
-        setVal("inp_rpm_min_freq", f.rpm_min_freq);
-        setVal("inp_rpm_max_freq", f.rpm_max_freq);
-        setVal("inp_rpm_bw_percent", f.rpm_bw_percent);
+        setChk("inp_dyn_notch", f.dyn_notch);
+        setVal("inp_dyn_notch_min_hz", f.dyn_notch_min_hz);
+        setVal("inp_dyn_notch_q", f.dyn_notch_q);
     }
 
     // --- Mahony ---
@@ -431,10 +429,9 @@ function saveAdvancedConfig() {
     const filters = {};
     setIf(filters, "gyro_lpf_enabled", bool("inp_gyro_lpf_enabled"));
     setIf(filters, "gyro_lpf_hz", num("inp_gyro_lpf_hz"));
-    setIf(filters, "rpm_filter_enabled", bool("inp_rpm_filter_enabled"));
-    setIf(filters, "rpm_min_freq", num("inp_rpm_min_freq"));
-    setIf(filters, "rpm_max_freq", num("inp_rpm_max_freq"));
-    setIf(filters, "rpm_bw_percent", num("inp_rpm_bw_percent"));
+    setIf(filters, "dyn_notch", bool("inp_dyn_notch"));
+    setIf(filters, "dyn_notch_min_hz", num("inp_dyn_notch_min_hz"));
+    setIf(filters, "dyn_notch_q", num("inp_dyn_notch_q"));
     if (Object.keys(filters).length) cfg.filters = filters;
 
     // -------- Mahony --------

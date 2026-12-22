@@ -53,6 +53,7 @@
 <script src="assets/js/changelog.js"></script>
 <script src="assets/js/param_meta.js"></script>
 <script src="assets/js/parameters.js"></script>
+<script src="assets/js/imu_rate_page.js"></script>
     <link rel="stylesheet" href="assets/css/style.css"> 
     <style>
     /* ===== DONANIM DURUM BARI (header içi, sağa yaslanmış) ===== */
@@ -330,6 +331,13 @@
                                                 onchange="if (typeof handleFirmwareVersionChange === 'function') handleFirmwareVersionChange(this)">
                                             <option value="">Yükleniyor...</option>
                                         </select>
+                                        <label for="firmwareBoardSelectOffline" class="form-label text-muted small mb-1 mt-2" data-i18n="firmware.board">Kart</label>
+                                        <select id="firmwareBoardSelectOffline" class="form-select firmware-board-select" data-flash-wrapper="firmwareFlashWrapperOffline"
+                                                onchange="if (typeof updateFlashTarget === 'function') updateFlashTarget(this.dataset.flashWrapper)">
+                                            <option value="default" data-i18n="firmware.board_default">ESP32 veya ESP32-S3 (8 MB flash ya da emin değilim)</option>
+                                            <option value="s3_16mb" data-i18n="firmware.board_s3_16mb" disabled>ESP32-S3, 16 MB flash (N16R8)</option>
+                                        </select>
+                                        <div class="form-text small" data-i18n="firmware.board_hint">16 MB sürümü 8 MB flash'lı kartta açılmaz. Emin değilseniz ilk seçeneği bırakın; yalnızca filtre kaydı kullanılamaz.</div>
                                     </div>
                                     <div id="firmwareFlashWrapperOffline" class="text-center">
                                         <esp-web-install-button manifest="https://savas8008.github.io/vecihi-public/manifest.json">
@@ -745,6 +753,17 @@
              <img src="assets/icons/core01.png" alt="XFlight" width="40" height="40" class="me-2 align-text-bottom">
              <br>
     <span id="sys-hz" class="fs-4 fw-bold text-white">0</span> <small class="text-muted">Hz</small>
+              <!-- Gerçekleşen / hedef kontrol ve PID hızı, saniyede kaçırılan IMU örneği
+                   (firmware sys.ctl/ctl_tgt, sys.pid/pid_tgt, sys.ovr). ctl_tgt 0 ise
+                   (LSM6DSM / IMU yok) hız kapısı yoktur → satırlar gizli. -->
+              <div class="small text-muted mt-1" id="sys-ctl-row" style="display:none;">
+                <div><span data-i18n="sensors.ctl_rate">Kontrol</span>: <span id="sys-ctl" class="text-white">--</span>/<span id="sys-ctl-tgt">--</span> Hz</div>
+                <div id="sys-pid-row" style="display:none;">PID: <span id="sys-pid" class="text-white">--</span>/<span id="sys-pid-tgt">--</span> Hz</div>
+                <div><span data-i18n="sensors.ctl_overrun">Kaçan örnek</span>: <span id="sys-ovr">--</span><span data-i18n="sensors.per_sec">/sn</span>
+                  <i class="bi bi-info-circle ms-1" style="font-size:0.7rem;" data-i18n-title="sensors.ctl_overrun_hint" title="Kontrol döngüsünün yakalayamadığı IMU örneği (saniyede). 0 olmalı. Bu sayfanın veri akışı da kartı meşgul eder: I2C 2000 Hz'te akış açıkken saniyede birkaç kayıp beklenir."></i></div>
+                <div class="d-none" id="sys-notch-row"><span data-i18n="sensors.notch">Notch</span>: <span id="sys-notch">--</span>
+                  <i class="bi bi-info-circle ms-1" style="font-size:0.7rem;" data-i18n-title="sensors.notch_hint" title="Dinamik notch'un bulduğu titreşim frekansları (Hz)"></i></div>
+              </div>
             </div>
           </div>
           <div class="col-md-3 col-6">
@@ -996,11 +1015,6 @@
 <!-- ================== CALIBRATION PAGE ================== -->
 <div id="calibration" class="page">
 
-  <div class="hw-moved-note mb-3">
-    <i class="bi bi-motherboard me-1"></i>
-    <span data-i18n="hardware.moved_note">Bağlantı pinleri artık Donanım sayfasında.</span>
-    <a href="#" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a>
-  </div>
 
   <div class="panel p-3">
     <h2 class="panel-title"><i class="bi bi-tools"></i> Kalibrasyon</h2>
@@ -1186,11 +1200,6 @@
 <!-- GPS & NAVİGASYON SAYFASI -->
 <div id="gps" class="page">
 
-  <div class="hw-moved-note mb-3">
-    <i class="bi bi-motherboard me-1"></i>
-    <span data-i18n="hardware.moved_note">Bağlantı pinleri artık Donanım sayfasında.</span>
-    <a href="#" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a>
-  </div>
 
   <div class="panel p-3">
   <h2 class="panel-title"><i class="bi bi-geo-alt"></i> Navigasyon & GPS</h2>
@@ -1749,11 +1758,6 @@
 
  <div id="transmitter" class="page">
 
-  <div class="hw-moved-note mb-3">
-    <i class="bi bi-motherboard me-1"></i>
-    <span data-i18n="hardware.moved_note">Bağlantı pinleri artık Donanım sayfasında.</span>
-    <a href="#" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a>
-  </div>
 
     <div class="panel">
         <h2 class="panel-title"><i class="bi bi-controller"></i> Kumanda ve Alıcı Ayarları</h2>
@@ -2304,11 +2308,6 @@
    
 	<div id="advanced" class="page">
 
-  <div class="hw-moved-note mb-3">
-    <i class="bi bi-motherboard me-1"></i>
-    <span data-i18n="hardware.moved_note">Bağlantı pinleri artık Donanım sayfasında.</span>
-    <a href="#" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a>
-  </div>
 
     <div class="panel">
         <h2 class="panel-title"><i class="bi bi-sliders"></i> Tercihler</h2>
@@ -2323,6 +2322,9 @@
             </button>
             <button class="adv-tab" data-tab="adv-tab-4" data-cat="assist" onclick="switchAdvTab('adv-tab-4',this)">
                 <i class="bi bi-cpu"></i> <span data-i18n="advanced.tab_hw">Donanım & Filtreler</span>
+            </button>
+            <button class="adv-tab" data-tab="adv-tab-imu" data-cat="assist" onclick="switchAdvTab('adv-tab-imu',this); imuRateOnTabOpen();">
+                <i class="bi bi-speedometer2"></i> <span data-i18n="advanced.tab_imu">IMU & Döngü Hızı</span>
             </button>
             <button class="adv-tab" data-tab="adv-tab-5" data-cat="safety" onclick="switchAdvTab('adv-tab-5',this)">
                 <i class="bi bi-battery-half"></i> <span data-i18n="advanced.tab_battery">Batarya</span>
@@ -2681,6 +2683,101 @@
                 </div>
             </div>
 
+            <!-- ==================== IMU & DÖNGÜ HIZI (assets/js/imu_rate_page.js) ==================== -->
+            <div id="adv-tab-imu" class="adv-tab-pane">
+                <div class="panel4 mode-cat-assist">
+                    <div class="mode-category-title"><i class="bi bi-speedometer2"></i> <span data-i18n="imurate.title">IMU & Döngü Hızı</span></div>
+                    <div>
+                    <div class="row">
+                    <!-- Sol: algılanan IMU ve kartın uyguladığı hızlar -->
+                    <div class="col-md-5 border-end border-secondary">
+                        <h6 class="text-muted border-bottom border-secondary pb-1" data-i18n="imurate.sec_detected">Algılanan IMU</h6>
+                        <div class="mb-2 row">
+                            <label class="col-sm-6 col-form-label col-form-label-sm" data-i18n="imurate.detected">IMU ve bağlantı</label>
+                            <div class="col-sm-6 col-form-label col-form-label-sm fw-bold" id="imuRateDetected">—</div>
+                        </div>
+                        <div id="imuRateBoardRows" class="d-none">
+                            <div class="mb-2 row">
+                                <label class="col-sm-6 col-form-label col-form-label-sm" data-i18n="imurate.board_loop">Uygulanan jiroskop</label>
+                                <div class="col-sm-6 col-form-label col-form-label-sm" id="imuRateBoardLoop">—</div>
+                            </div>
+                            <div class="mb-2 row">
+                                <label class="col-sm-6 col-form-label col-form-label-sm" data-i18n="imurate.board_max">Bu ayarla azami</label>
+                                <div class="col-sm-6 col-form-label col-form-label-sm" id="imuRateBoardMax">—</div>
+                            </div>
+                            <div class="mb-2 row">
+                                <label class="col-sm-6 col-form-label col-form-label-sm" data-i18n="imurate.board_chip">Çip çıkış hızı</label>
+                                <div class="col-sm-6 col-form-label col-form-label-sm" id="imuRateBoardChip">—</div>
+                            </div>
+                            <div class="mb-2 row">
+                                <label class="col-sm-6 col-form-label col-form-label-sm" data-i18n="imurate.board_pid">Uygulanan PID</label>
+                                <div class="col-sm-6 col-form-label col-form-label-sm" id="imuRateBoardPid">—</div>
+                            </div>
+                        </div>
+
+                    <!-- IMU / hat bilinmiyor -->
+                    <div id="imuRateNeedHw" class="alert alert-dark py-2 px-3 small mb-0 mt-2">
+                        <strong data-i18n="imurate.need_hw_title">IMU ve Bağlantı Bilinmiyor:</strong>
+                        <ol class="mb-0 ps-3 mt-1">
+                            <li data-i18n="imurate.need_hw_1">Kart bağlı değil ya da açılışta IMU bulunamadı.</li>
+                            <li><span data-i18n="imurate.need_hw_2">Donanım sayfasında IMU'nun bağlantısını (I2C pinleri ya da SPI pinleri) ayarlayın, kaydedip kartı yeniden başlatın.</span>
+                                <a href="#" class="ms-1" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a></li>
+                        </ol>
+                    </div>
+
+                    <!-- LSM6DSM: hız kapısı yok -->
+                    <div id="imuRateLsm" class="alert alert-dark py-2 px-3 small mb-0 mt-2 d-none">
+                        <strong data-i18n="imurate.lsm_title">LSM6DSM:</strong>
+                        <ol class="mb-0 ps-3 mt-1">
+                            <li data-i18n="imurate.lsm_1">Karttaki firmware bu IMU'da hız ayarını desteklemiyor.</li>
+                            <li data-i18n="imurate.lsm_2">Hız ayarı için Firmware sayfasından güncel sürümü yükleyin.</li>
+                        </ol>
+                    </div>
+                    </div>
+
+                    <!-- Sağ: hız seçimleri (IMU / hat biliniyorsa) -->
+                    <div class="col-md-7" id="imuRateBody">
+                        <h6 class="text-muted border-bottom border-secondary pb-1" data-i18n="imurate.sec_rate">Döngü Hızı</h6>
+                        <div id="imuRateLoading" class="small text-muted mb-2">
+                            <span class="spinner-border spinner-border-sm me-2"></span><span data-i18n="imurate.loading">Kayıtlı değerler okunuyor…</span>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-sm-4 col-form-label col-form-label-sm" for="imuRateLoop" data-i18n="imurate.loop">Jiroskop hızı (LOOP_RATE)</label>
+                            <div class="col-sm-8"><select class="form-select form-select-sm" id="imuRateLoop" onchange="imuRateOnChange(this)"></select></div>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-sm-4 col-form-label col-form-label-sm" for="imuRateDlpf" data-i18n="imurate.dlpf">Donanım filtresi (MPU_DLPF_MODE)</label>
+                            <div class="col-sm-8"><select class="form-select form-select-sm" id="imuRateDlpf" onchange="imuRateOnChange(this)"></select></div>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-sm-4 col-form-label col-form-label-sm" for="imuRatePid" data-i18n="imurate.pid">PID hızı (PID_RATE)</label>
+                            <div class="col-sm-8"><select class="form-select form-select-sm" id="imuRatePid" onchange="imuRateOnChange(this)"></select></div>
+                        </div>
+                        <button type="button" class="btn btn-warning btn-sm" id="imuRateSave" onclick="imuRateSave()" disabled>
+                            <i class="bi bi-save2 me-2"></i><span data-i18n="imurate.save">Hız Ayarlarını Kaydet</span>
+                        </button>
+                        <button type="button" id="imuRateFixDlpf" class="btn btn-sm btn-outline-warning ms-2 d-none" onclick="imuRateFixDlpf()" data-i18n="imurate.fix_dlpf">DLPF'i 0 yap</button>
+                    </div>
+                    </div>
+
+                    <!-- Kutular: Flaperon Droop açıklamasıyla aynı biçim (alert-dark + başlık + numaralı liste) -->
+                    <div id="imuRateSaved" class="d-none"></div>
+                    <div id="imuRateErrors" class="d-none"></div>
+                    <div id="imuRateWarnings" class="d-none"></div>
+                        <div class="alert alert-dark py-2 px-3 small mb-0 mt-2">
+                            <strong data-i18n="imurate.note_title">Döngü Hızı Ayarları:</strong>
+                            <ol class="mb-0 ps-3 mt-1">
+                                <li data-i18n="imurate.note_1">I2C'de jiroskop hızı en fazla 2000 Hz, SPI'da 4000 Hz olabilir.</li>
+                                <li data-i18n="imurate.note_2">1000 Hz üstü yalnızca DLPF 0 ile çalışır (DLPF 1-6'da çipin iç hızı 1 kHz).</li>
+                                <li data-i18n="imurate.note_3">PID hızı jiroskop hızını aşamaz.</li>
+                                <li data-i18n="imurate.note_4">Hızlar kart yeniden başlatılınca uygulanır. Açılışta ölçülen okuma süresi yetmezse kart hızı kendiliğinden düşürür; uygulanan hız "Algılanan IMU" bölümünde görünür.</li>
+                                <li data-i18n="imurate.note_5">Bu sekme kendi düğmesiyle kaydedilir; "Tercihleri Kaydet" bu ayarları kaydetmez.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- ==================== 4. DONANIM, SENSÖR & FİLTRELER ==================== -->
             <div id="adv-tab-4" class="adv-tab-pane">
                 <div class="panel4 mode-cat-assist">
@@ -2737,31 +2834,26 @@
                                 </div>
                             </div>
 
-                            <!-- RPM Filtresi -->
+                            <!-- Dinamik Notch -->
                             <div class="col-md-3 border-end border-secondary">
-                                <h6 class="text-muted border-bottom border-secondary pb-1" data-i18n="advanced.rpm_section">RPM Filtresi</h6>
+                                <h6 class="text-muted border-bottom border-secondary pb-1" data-i18n="advanced.notch_section">Dinamik Notch</h6>
                                 <div class="mb-2 d-flex align-items-center justify-content-between">
-                                    <label class="form-check-label small" data-i18n="advanced.rpm_active">RPM Filtresi Aktif</label>
+                                    <label class="form-check-label small" for="inp_dyn_notch" data-i18n="advanced.notch_active">Dinamik Notch Aktif</label>
                                     <div class="form-check form-switch mb-0">
-                                        <input class="form-check-input" type="checkbox" id="inp_rpm_filter_enabled">
+                                        <input class="form-check-input" type="checkbox" id="inp_dyn_notch">
                                     </div>
                                 </div>
-                                <div class="alert alert-warning py-2 px-2 small mb-2" data-i18n="advanced.rpm_warn">
-                                    Varsayılan KAPALI. Notch sabit örnekleme hızı ister; döngü periyodu
-                                    ±%30'dan fazla titrerse filtre kendisi bozuk gyro üretir. Açmadan önce
-                                    Uçuş Kaydı sayfasından döngü titremesini kontrol edin.
+                                <div class="alert alert-info py-2 px-2 small mb-2" data-i18n="advanced.notch_info">
+                                    Motor titreşiminin frekansını jiroskoptan kendisi bulur ve yalnızca onu keser; titreşim yoksa devreye girmez.
+                                    Devir telemetrisi gerekmez. Varsayılan kapalıdır: açtıktan sonra filtre kaydında ham ve notch sonrası eğrileri karşılaştırın.
                                 </div>
                                 <div class="mb-2 row">
-                                    <label class="col-sm-7 col-form-label col-form-label-sm" data-i18n="advanced.rpm_min_freq">Min Frekans (Hz)</label>
-                                    <div class="col-sm-5"><input type="number" class="form-control form-control-sm" id="inp_rpm_min_freq" min="50" max="200" step="10" value="100"></div>
+                                    <label class="col-sm-7 col-form-label col-form-label-sm" for="inp_dyn_notch_min_hz" data-i18n="advanced.notch_min_hz">En Düşük Frekans (Hz)</label>
+                                    <div class="col-sm-5"><input type="number" class="form-control form-control-sm" id="inp_dyn_notch_min_hz" min="30" max="250" step="5" value="50"></div>
                                 </div>
                                 <div class="mb-2 row">
-                                    <label class="col-sm-7 col-form-label col-form-label-sm" data-i18n="advanced.rpm_max_freq">Max Frekans (Hz)</label>
-                                    <div class="col-sm-5"><input type="number" class="form-control form-control-sm" id="inp_rpm_max_freq" min="200" max="800" step="10" value="400"></div>
-                                </div>
-                                <div class="mb-2 row">
-                                    <label class="col-sm-7 col-form-label col-form-label-sm" data-i18n="advanced.rpm_bw">Bandwidth (%)</label>
-                                    <div class="col-sm-5"><input type="number" class="form-control form-control-sm" id="inp_rpm_bw_percent" min="0.1" max="0.5" step="0.05" value="0.2"></div>
+                                    <label class="col-sm-7 col-form-label col-form-label-sm" for="inp_dyn_notch_q" data-i18n="advanced.notch_q">Q (Darlık)</label>
+                                    <div class="col-sm-5"><input type="number" class="form-control form-control-sm" id="inp_dyn_notch_q" min="1" max="10" step="0.1" value="2"></div>
                                 </div>
                             </div>
 
@@ -3034,11 +3126,6 @@ function toggleBatCalc(bodyId, btn) {
 </script>
 
 <div id="osd" class="page">
-    <div class="hw-moved-note mb-3">
-    <i class="bi bi-motherboard me-1"></i>
-    <span data-i18n="hardware.moved_note">Bağlantı pinleri artık Donanım sayfasında.</span>
-    <a href="#" onclick="changePage('hardware'); return false;" data-i18n="hardware.go">Donanım sayfasına git →</a>
-  </div>
     <div class="panel mb-4">
         <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
             <div>
@@ -3461,18 +3548,39 @@ function toggleBatCalc(bodyId, btn) {
                         <span data-i18n="blackbox.fast_title">Filtre Kaydı (ayar için)</span>
                     </h3>
                     <div class="alert alert-dark py-2 px-3 small mb-2"><i class="bi bi-exclamation-circle me-1"></i><span data-i18n="blackbox.fast_note">
-                        Döngü hızında ham/notch/LPF üç aşamayı birden yazar. Kapasite ~2 dakika,
-                        bölen 4 ile ~8 dakika. Normal uçuşta KAPALI tutun.
+                        PID hızında ham/notch/LPF üç aşamayı birden yazar. Kapasite 4 MB:
+                        1000 Hz'te ~100 sn, 2000 Hz'te ~50 sn, 4000 Hz'te ~25 sn; bölen
+                        süreyi o kadar uzatır.
                     </span></div>
                     <div class="d-flex gap-2 align-items-center">
                         <select id="bbFastDiv" class="form-select form-select-sm" style="max-width:150px">
                             <option value="0" data-i18n="blackbox.fast_off">Kapalı</option>
-                            <option value="1" data-i18n="blackbox.fast_1">Her tur (~2 dk)</option>
-                            <option value="2" data-i18n="blackbox.fast_2">Her 2. tur (~4 dk)</option>
-                            <option value="4" data-i18n="blackbox.fast_4">Her 4. tur (~8 dk)</option>
+                            <option value="1" data-i18n="blackbox.fast_1">Her tur</option>
+                            <option value="2" data-i18n="blackbox.fast_2">Her 2. tur</option>
+                            <option value="4" data-i18n="blackbox.fast_4">Her 4. tur</option>
                         </select>
                         <button class="btn btn-outline-info btn-sm" onclick="Blackbox.applyFast()"
                                 data-i18n="blackbox.fast_apply">Uygula</button>
+                    </div>
+                    <div id="bbFastS3Box" class="mt-2" style="display:none">
+                        <div class="d-flex gap-2 align-items-center">
+                            <label class="small" for="bbFastCh" data-i18n="blackbox.fast_ch">Başlatma kanalı</label>
+                            <select id="bbFastCh" class="form-select form-select-sm" style="max-width:110px">
+                                <option value="0">—</option>
+                                <option value="5">CH5</option><option value="6">CH6</option>
+                                <option value="7">CH7</option><option value="8">CH8</option>
+                                <option value="9">CH9</option><option value="10">CH10</option>
+                                <option value="11">CH11</option><option value="12">CH12</option>
+                                <option value="13">CH13</option><option value="14">CH14</option>
+                                <option value="15">CH15</option><option value="16">CH16</option>
+                            </select>
+                        </div>
+                        <div class="small text-muted mt-1" data-i18n="blackbox.fast_s3_note">
+                            Arm iken kanal 1700 µs üstüne çıkınca kayıt başlar. İnip disarm edince
+                            flash'a aktarılır (dolu kayıtta ~25 sn); OSD'de "PILI CIKARMA"
+                            yazarken gücü kesmeyin. Yeni kayıt eskisinin yerine geçer.
+                        </div>
+                        <div id="bbFastState" class="small text-muted mt-1"></div>
                     </div>
                     <div id="bbFastStatus" class="small text-muted mt-2"></div>
                 </div>
@@ -3519,6 +3627,8 @@ function toggleBatCalc(bodyId, btn) {
                                 data-i18n="blackbox.dl_filter">Filtre kaydı (CSV) — ayar için</button>
                         <button class="btn btn-outline-light btn-sm" onclick="Blackbox.downloadEvents()"
                                 data-i18n="blackbox.dl_events">Olaylar (CSV)</button>
+                        <button class="btn btn-outline-light btn-sm" onclick="Blackbox.downloadParams()"
+                                data-i18n="blackbox.dl_params">Uçuş anındaki ayarlar (CSV)</button>
                         <button class="btn btn-outline-secondary btn-sm" onclick="Blackbox.downloadRaw()"
                                 data-i18n="blackbox.dl_raw">Ham veri (.bin)</button>
                     </div>
@@ -3575,10 +3685,27 @@ function toggleBatCalc(bodyId, btn) {
                                 </div>
                                 <div style="height:190px;position:relative"><canvas id="bbChartGyro"></canvas></div>
                             </div>
+                            <div id="bbChartV3Box" style="display:none">
+                                <div class="mb-3">
+                                    <div class="small text-muted mb-1" data-i18n="blackbox.chart_rate">Hedef ve gerçek dönüş hızı (derece/s)</div>
+                                    <div style="height:190px;position:relative"><canvas id="bbChartRate"></canvas></div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="small text-muted mb-1" data-i18n="blackbox.chart_pid">PID terimleri</div>
+                                    <div style="height:190px;position:relative"><canvas id="bbChartPid"></canvas></div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="small text-muted mb-1" data-i18n="blackbox.chart_rc">Kumanda çubukları (µs)</div>
+                                    <div style="height:190px;position:relative"><canvas id="bbChartRc"></canvas></div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="small text-muted mb-1" data-i18n="blackbox.chart_link">Pil ve sinyal</div>
+                                    <div style="height:190px;position:relative"><canvas id="bbChartLink"></canvas></div>
+                                </div>
+                            </div>
                             <div class="mb-3">
                                 <div class="small text-warning mb-1" data-i18n="blackbox.chart_dt">
-                                    Döngü periyodu min / ort / max (µs) — RPM notch filtresi
-                                    aşırı titremede bozuluyor
+                                    Döngü periyodu min / ort / max (µs)
                                 </div>
                                 <div style="height:190px;position:relative"><canvas id="bbChartDt"></canvas></div>
                             </div>
@@ -4590,6 +4717,13 @@ function toggleBatCalc(bodyId, btn) {
                                 onchange="if (typeof handleFirmwareVersionChange === 'function') handleFirmwareVersionChange(this)">
                             <option value="">Yükleniyor...</option>
                         </select>
+                        <label for="firmwareBoardSelect" class="form-label text-muted small mb-1 mt-2" data-i18n="firmware.board">Kart</label>
+                        <select id="firmwareBoardSelect" class="form-select firmware-board-select" data-flash-wrapper="firmwareFlashWrapper"
+                                onchange="if (typeof updateFlashTarget === 'function') updateFlashTarget(this.dataset.flashWrapper)">
+                            <option value="default" data-i18n="firmware.board_default">ESP32 veya ESP32-S3 (8 MB flash ya da emin değilim)</option>
+                            <option value="s3_16mb" data-i18n="firmware.board_s3_16mb" disabled>ESP32-S3, 16 MB flash (N16R8)</option>
+                        </select>
+                        <div class="form-text small" data-i18n="firmware.board_hint">16 MB sürümü 8 MB flash'lı kartta açılmaz. Emin değilseniz ilk seçeneği bırakın; yalnızca filtre kaydı kullanılamaz.</div>
                     </div>
                     <div id="firmwareFlashWrapper" class="d-flex flex-column align-items-center mt-3">
                         <esp-web-install-button manifest="https://savas8008.github.io/vecihi-public/manifest.json">

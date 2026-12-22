@@ -556,6 +556,8 @@ function handleStandardJsonData(data) {
         const hasMissingSensor = !sensors.gyro || !sensors.accel || !sensors.baro || !sensors.gps;
 
         if (typeof updateHardwareStatus === 'function') updateHardwareStatus(sensors);
+        // Tercihler → IMU & Döngü Hızı: algılanan IMU / hat ve uygulanan hızlar
+        if (typeof imuRateOnInitStatus === 'function') imuRateOnInitStatus(sensors);
 
         // GPS donanım durumunu global'e yaz — flight modes disabled/enabled için kaynak
         window.gpsAvailable = !!sensors.gps;
